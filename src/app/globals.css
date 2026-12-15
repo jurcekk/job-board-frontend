@@ -1,0 +1,206 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+
+@custom-variant dark (&:is(.dark *));
+
+/*
+ * The whole look lives here: change a value below and every screen follows.
+ * Marigold is only ever a fill, always with dark ink on it: as text on a light background it can't be read.
+ */
+:root {
+  --background: oklch(0.982 0.008 100);
+  --foreground: oklch(0.27 0.03 165);
+  --card: oklch(0.998 0.003 100);
+  --card-foreground: oklch(0.27 0.03 165);
+  --popover: oklch(0.998 0.003 100);
+  --popover-foreground: oklch(0.27 0.03 165);
+  --primary: oklch(0.42 0.078 165);
+  --primary-foreground: oklch(0.985 0.01 100);
+  --secondary: oklch(0.93 0.028 160);
+  --secondary-foreground: oklch(0.32 0.06 165);
+  --muted: oklch(0.955 0.012 110);
+  --muted-foreground: oklch(0.45 0.025 165);
+  --accent: oklch(0.93 0.028 160);
+  --accent-foreground: oklch(0.3 0.05 165);
+  --destructive: oklch(0.5 0.17 27);
+  --border: oklch(0.89 0.016 110);
+  --input: oklch(0.62 0.025 160);
+  --ring: oklch(0.5 0.1 165);
+  --radius: 0.875rem;
+
+  --marigold: oklch(0.82 0.15 80);
+  --marigold-soft: oklch(0.945 0.055 88);
+  --marigold-foreground: oklch(0.27 0.045 70);
+
+  /* The notice board on the landing page: green baize in a wooden frame. */
+  --board: oklch(0.38 0.068 165);
+  --board-foreground: oklch(0.97 0.015 110);
+  --frame: oklch(0.72 0.09 72);
+  --paper: oklch(0.995 0.006 100);
+
+  /* Status colors, always used together with an icon and a word. */
+  --success: oklch(0.4 0.09 155);
+  --success-soft: oklch(0.93 0.05 155);
+  --info: oklch(0.42 0.09 245);
+  --info-soft: oklch(0.94 0.028 240);
+  --warning: oklch(0.41 0.08 65);
+  --warning-soft: oklch(0.945 0.06 88);
+  --danger: oklch(0.45 0.15 27);
+  --danger-soft: oklch(0.945 0.03 25);
+}
+
+.dark {
+  --background: oklch(0.21 0.016 165);
+  --foreground: oklch(0.95 0.012 110);
+  --card: oklch(0.255 0.019 165);
+  --card-foreground: oklch(0.95 0.012 110);
+  --popover: oklch(0.275 0.02 165);
+  --popover-foreground: oklch(0.95 0.012 110);
+  --primary: oklch(0.82 0.1 160);
+  --primary-foreground: oklch(0.22 0.035 165);
+  --secondary: oklch(0.33 0.035 165);
+  --secondary-foreground: oklch(0.93 0.03 155);
+  --muted: oklch(0.29 0.02 165);
+  --muted-foreground: oklch(0.78 0.02 140);
+  --accent: oklch(0.34 0.035 165);
+  --accent-foreground: oklch(0.95 0.02 150);
+  --destructive: oklch(0.76 0.13 25);
+  --border: oklch(0.37 0.022 165);
+  --input: oklch(0.6 0.025 160);
+  --ring: oklch(0.78 0.1 160);
+
+  --marigold: oklch(0.82 0.14 80);
+  --marigold-soft: oklch(0.36 0.05 78);
+  --marigold-foreground: oklch(0.25 0.045 70);
+
+  --board: oklch(0.31 0.052 165);
+  --board-foreground: oklch(0.95 0.015 110);
+  --frame: oklch(0.5 0.065 70);
+  --paper: oklch(0.265 0.02 165);
+
+  --success: oklch(0.86 0.1 155);
+  --success-soft: oklch(0.34 0.05 155);
+  --info: oklch(0.85 0.07 240);
+  --info-soft: oklch(0.34 0.045 245);
+  --warning: oklch(0.88 0.1 85);
+  --warning-soft: oklch(0.36 0.05 75);
+  --danger: oklch(0.84 0.09 25);
+  --danger-soft: oklch(0.35 0.065 25);
+}
+
+@theme inline {
+  --font-sans: var(--font-atkinson), ui-sans-serif, system-ui, sans-serif;
+  --font-heading: var(--font-bricolage), var(--font-atkinson), ui-sans-serif, system-ui, sans-serif;
+
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-marigold: var(--marigold);
+  --color-marigold-soft: var(--marigold-soft);
+  --color-marigold-foreground: var(--marigold-foreground);
+  --color-board: var(--board);
+  --color-board-foreground: var(--board-foreground);
+  --color-frame: var(--frame);
+  --color-paper: var(--paper);
+  --color-success: var(--success);
+  --color-success-soft: var(--success-soft);
+  --color-info: var(--info);
+  --color-info-soft: var(--info-soft);
+  --color-warning: var(--warning);
+  --color-warning-soft: var(--warning-soft);
+  --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-soft);
+
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.3);
+  --radius-2xl: calc(var(--radius) * 1.7);
+  --radius-3xl: calc(var(--radius) * 2.2);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+
+  html {
+    /* 18px for most people, and still larger for anyone who raised the size in their browser. */
+    font-size: 112.5%;
+    @apply font-sans;
+    scroll-padding-top: 6rem;
+  }
+
+  body {
+    @apply bg-background text-foreground leading-relaxed antialiased;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    @apply font-heading leading-tight text-balance;
+  }
+
+  button:not(:disabled),
+  [role="button"]:not(:disabled) {
+    cursor: pointer;
+  }
+
+  /* Links and cards that aren't shadcn controls get the same clear focus ring. */
+  a:focus-visible,
+  summary:focus-visible {
+    @apply rounded-md outline-3 outline-offset-3 outline-ring;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    html {
+      scroll-behavior: smooth;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}
+
+/* Page width and side margins, the same everywhere. */
+@utility page-x {
+  width: 100%;
+  max-width: 76rem;
+  margin-inline: auto;
+  padding-inline: 1rem;
+
+  @media (width >= 40rem) {
+    padding-inline: 1.5rem;
+  }
+}
+
+/* The felt of the notice board: a faint weave, so the green isn't flat. */
+@utility baize {
+  background-color: var(--board);
+  background-image: radial-gradient(oklch(1 0 0 / 7%) 1px, transparent 1.4px);
+  background-size: 7px 7px;
+}
