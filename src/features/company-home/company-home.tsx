@@ -45,16 +45,16 @@ export function CompanyHome() {
           <p className="mt-2 text-lg text-muted-foreground">Here&apos;s how your hiring is going.</p>
         </div>
         <div className="flex flex-wrap gap-3">
-          <Button asChild variant="outline" size="lg">
-            <Link href="/hiring/talent">
-              <Users aria-hidden="true" />
-              Find people
-            </Link>
-          </Button>
           <Button asChild variant="marigold" size="lg">
             <Link href="/hiring/jobs/new">
               <Plus aria-hidden="true" />
               Post a job
+            </Link>
+          </Button>
+          <Button asChild variant="outline" size="lg">
+            <Link href="/hiring/talent">
+              <Users aria-hidden="true" />
+              Find people
             </Link>
           </Button>
         </div>

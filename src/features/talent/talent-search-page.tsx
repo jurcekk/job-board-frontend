@@ -1,7 +1,7 @@
 "use client";
 
 import { ArrowRight, EyeOff, MapPin, Search, UserRound } from "lucide-react";
-import { motion } from "motion/react";
+import { AnimatePresence, motion } from "motion/react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
@@ -55,20 +55,23 @@ export function TalentSearchPage() {
             <EmptyState icon={UserRound} title="Nobody matches all of this">
               Try fewer skills, or leave out the city. Every skill you add must be on a person&apos;s profile.
             </EmptyState>
-          ) : (
+          ) : results.data ? (
             <ul className={cn("grid gap-4 transition-opacity", results.isPlaceholderData && "opacity-60")}>
-              {results.data?.content.map((person, index) => (
-                <motion.li
-                  key={person.publicId}
-                  initial={{ opacity: 0, y: 10 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ delay: Math.min(index, 8) * 0.03 }}
-                >
-                  <PersonCard person={person} wanted={search.skills ?? []} />
-                </motion.li>
-              ))}
+              {/* People shown when the page opens are just there; people of a new search fade in. */}
+              <AnimatePresence initial={false} mode="popLayout">
+                {results.data.content.map((person, index) => (
+                  <motion.li
+                    key={person.publicId}
+                    initial={{ opacity: 0, y: 10 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ delay: Math.min(index, 8) * 0.03 }}
+                  >
+                    <PersonCard person={person} wanted={search.skills ?? []} />
+                  </motion.li>
+                ))}
+              </AnimatePresence>
             </ul>
-          )}
+          ) : null}
           {results.data && (
             <div className="mt-6">
               <Pagination page={search.page} totalPages={results.data.totalPages} hrefFor={(page) => talentHref({ ...search, page })} />

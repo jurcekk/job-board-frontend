@@ -81,6 +81,11 @@ describe("job postings", () => {
     expect(jobRequest.safeParse({ ...job, city: "", workMode: "REMOTE" }).success).toBe(true);
   });
 
+  it("only takes EU countries and euros, like the backend (400 otherwise)", () => {
+    expect(messages(jobRequest.safeParse({ ...job, country: "CH" }))).toHaveProperty("country");
+    expect(messages(jobRequest.safeParse({ ...job, salary: { ...job.salary, currency: "USD" } }))).toHaveProperty("salary.currency");
+  });
+
   it("checks the pay", () => {
     expect(messages(jobRequest.safeParse({ ...job, salary: { ...job.salary, min: 5000 } }))).toEqual({
       "salary.max": "The highest pay can't be lower than the lowest pay.",

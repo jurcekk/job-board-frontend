@@ -36,6 +36,8 @@ for (const route of [...ROUTES, { path: "404", url: "/no-such-page", ready: "Thi
         await page.emulateMedia({ colorScheme, reducedMotion: "reduce" });
         await open(page, route);
         await expect(page.getByText(route.ready).first()).toBeVisible();
+        // A fade that's still running would be measured half-transparent.
+        await page.waitForFunction(() => document.getAnimations().every((animation) => animation.playState !== "running"));
         await expectAccessible(page);
       });
     }
