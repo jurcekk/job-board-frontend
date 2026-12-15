@@ -4,7 +4,8 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { api } from "@/lib/api/endpoints";
 import { errorMessage } from "@/lib/api/errors";
-import type { JobSummary, SavedJob } from "@/lib/api/schemas";
+import type { EducationRequest, ExperienceRequest, UserProfileRequest } from "@/lib/api/requests";
+import type { JobSummary, SavedJob, UserProfile } from "@/lib/api/schemas";
 import { useVisitor } from "@/stores/session";
 
 /**
@@ -82,4 +83,65 @@ export function useToggleSave() {
     onSettled: () => queryClient.invalidateQueries({ queryKey: meKeys.saved }),
   });
   return mutation;
+}
+
+export function useMyInvitations() {
+  return useQuery({ queryKey: meKeys.invitations, queryFn: api.myInvitations, enabled: useIsSeeker() });
+}
+
+/** Keeps the cached profile in step with what the backend answered, without loading it again. */
+function useProfileUpdate<T>(send: (value: T) => Promise<UserProfile>) {
+  const queryClient = useQueryClient();
+  return useMutation({ mutationFn: send, onSuccess: (profile) => queryClient.setQueryData(meKeys.profile, profile) });
+}
+
+export function useUpdateProfile() {
+  return useProfileUpdate((body: UserProfileRequest) => api.updateMyProfile(body));
+}
+
+export function useUpdateSkills() {
+  return useProfileUpdate((skills: string[]) => api.updateMySkills(skills));
+}
+
+/** Anything that changes part of the profile: afterwards the whole profile is loaded again. */
+function useProfilePart<T, R>(send: (value: T) => Promise<R>) {
+  const queryClient = useQueryClient();
+  return useMutation({ mutationFn: send, onSuccess: () => queryClient.invalidateQueries({ queryKey: meKeys.profile }) });
+}
+
+export const useUploadCv = () => useProfilePart((file: File) => api.uploadCv(file));
+export const useDeleteCv = () => useProfilePart(() => api.deleteMyCv());
+export const useSaveExperience = () =>
+  useProfilePart(({ id, body }: { id?: number; body: ExperienceRequest }) => (id ? api.updateExperience(id, body) : api.addExperience(body)));
+export const useDeleteExperience = () => useProfilePart((id: number) => api.deleteExperience(id));
+export const useSaveEducation = () =>
+  useProfilePart(({ id, body }: { id?: number; body: EducationRequest }) => (id ? api.updateEducation(id, body) : api.addEducation(body)));
+export const useDeleteEducation = () => useProfilePart((id: number) => api.deleteEducation(id));
+
+/** Applying changes the applications, and answers an invitation to the same job. */
+export function useApply() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ jobId, coverLetter }: { jobId: number; coverLetter: string | null }) => api.apply(jobId, { coverLetter }),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: meKeys.applications });
+      void queryClient.invalidateQueries({ queryKey: meKeys.invitations });
+    },
+  });
+}
+
+export function useWithdraw() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (id: number) => api.withdraw(id),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: meKeys.applications }),
+  });
+}
+
+export function useDeclineInvitation() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (id: number) => api.declineInvitation(id),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: meKeys.invitations }),
+  });
 }

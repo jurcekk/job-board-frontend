@@ -32,12 +32,14 @@ window.scrollTo = () => {};
 Element.prototype.scrollIntoView = () => {};
 Element.prototype.hasPointerCapture ??= () => false;
 Element.prototype.releasePointerCapture ??= () => {};
-URL.createObjectURL ??= () => "blob:test";
-URL.revokeObjectURL ??= () => {};
+// Node has its own versions, which can't read jsdom's files.
+URL.createObjectURL = () => "blob:test";
+URL.revokeObjectURL = () => {};
 
 beforeEach(() => {
   matchMediaFor("nothing matches this");
   localStorage.clear();
+  sessionStorage.clear();
   useSessionStore.setState({ session: null, expired: false, ready: true });
   resetNavigation();
 });

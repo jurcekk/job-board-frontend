@@ -57,10 +57,13 @@ export const PROFILE_LINK: Record<Role, NavItem> = {
   COMPANY: { href: "/hiring/profile", label: "Company profile", short: "Company", icon: Building2 },
 };
 
+/** Home pages hold the other pages of their area, so they're only current when they're the page itself. */
+const HOMES = new Set(["/", "/me", "/hiring"]);
+
 /** The one item to mark as current: the longest address that starts the current one. */
 export function activeHref(pathname: string, items: NavItem[]): string | null {
   const matches = items
     .map(({ href }) => href)
-    .filter((href) => pathname === href || (href !== "/" && pathname.startsWith(`${href}/`)));
+    .filter((href) => pathname === href || (!HOMES.has(href) && pathname.startsWith(`${href}/`)));
   return matches.sort((a, b) => b.length - a.length)[0] ?? null;
 }

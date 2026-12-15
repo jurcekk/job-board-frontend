@@ -16,6 +16,9 @@ describe("activeHref", () => {
 
   it("marks nothing on pages outside the list, also not ones that only share the beginning", () => {
     expect(activeHref("/settings", ROLE_LINKS.USER)).toBeNull();
+    // My profile isn't in the bar; Home must not light up for it.
+    expect(activeHref("/me/profile", ROLE_LINKS.USER)).toBeNull();
+    expect(activeHref("/hiring/profile", ROLE_LINKS.COMPANY)).toBeNull();
     expect(activeHref("/jobsearch", GUEST_BAR)).toBeNull();
   });
 

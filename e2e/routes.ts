@@ -24,6 +24,13 @@ export const ROUTES: RouteCase[] = [
   { path: "/forgot-password", url: "/forgot-password", ready: "Send me a link" },
   { path: "/reset-password", url: "/reset-password?token=x", ready: "Type it again" },
   { path: "/settings", url: "/settings", as: "seeker", ready: "anna@jobseeker.example" },
+  // Anna was invited to job 42 and hasn't applied yet.
+  { path: "/jobs/[id]/apply", url: "/jobs/42/apply", as: "seeker", ready: "Step 1 of 3" },
+  { path: "/me", url: "/me", as: "seeker", ready: "Your profile is ready" },
+  { path: "/me/profile", url: "/me/profile", as: "seeker", ready: "Companies can find my profile" },
+  { path: "/me/applications", url: "/me/applications", as: "seeker", ready: "Data Engineer" },
+  { path: "/me/saved", url: "/me/saved", as: "seeker", ready: "No longer taking applications" },
+  { path: "/me/invitations", url: "/me/invitations", as: "seeker", ready: "Data Analyst" },
 ];
 
 /** Turns src/app/(group)/jobs/[id]/page.tsx into /jobs/[id]. */

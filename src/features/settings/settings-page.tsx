@@ -5,12 +5,13 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { LogOut, Monitor, Moon, Sun, Trash2 } from "lucide-react";
 import { useTheme } from "next-themes";
 import { useRouter } from "next/navigation";
-import { useState, type ReactNode } from "react";
+import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { Field } from "@/components/shared/field";
 import { Notice } from "@/components/shared/notice";
 import { PasswordInput } from "@/components/shared/password-input";
+import { SectionCard } from "@/components/shared/section-card";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -43,28 +44,18 @@ export function SettingsPage() {
       <h1 className="text-4xl font-extrabold tracking-tight">Settings</h1>
       <p className="mt-2 min-h-7 text-lg text-muted-foreground">{email && <>You&apos;re logged in as <strong className="wrap-anywhere text-foreground">{email}</strong>.</>}</p>
       <div className="mt-8 grid gap-6">
-        <Section title="Colors" text="Light, dark, or the same as your device.">
+        <SectionCard title="Colors" text="Light, dark, or the same as your device.">
           <ColorChoice />
-        </Section>
-        <Section title="Change your password">
+        </SectionCard>
+        <SectionCard title="Change your password">
           <ChangePassword />
-        </Section>
-        <Section title="Log out" text="On a shared computer, log out when you're done.">
+        </SectionCard>
+        <SectionCard title="Log out" text="On a shared computer, log out when you're done.">
           <LogOutButton />
-        </Section>
+        </SectionCard>
         {role && <DeleteAccount role={role} />}
       </div>
     </div>
-  );
-}
-
-function Section({ title, text, children, danger }: { title: string; text?: ReactNode; children: ReactNode; danger?: boolean }) {
-  return (
-    <section className={danger ? "rounded-3xl border-2 border-danger/40 p-5 sm:p-7" : "rounded-3xl border bg-card p-5 sm:p-7"}>
-      <h2 className="text-2xl font-bold">{title}</h2>
-      {text && <div className="mt-1 text-muted-foreground">{text}</div>}
-      <div className="mt-5">{children}</div>
-    </section>
   );
 }
 
@@ -179,7 +170,7 @@ function DeleteAccount({ role }: { role: Role }) {
   });
 
   return (
-    <Section title="Delete your account" text={WHAT_IS_DELETED[role]} danger>
+    <SectionCard title="Delete your account" text={WHAT_IS_DELETED[role]} danger>
       <form onSubmit={form.handleSubmit(() => setConfirming(true))} noValidate className="grid gap-5">
         {remove.isError && !hasStatus(remove.error, 400) && (
           <Notice tone="danger" role="alert">
@@ -215,6 +206,6 @@ function DeleteAccount({ role }: { role: Role }) {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-    </Section>
+    </SectionCard>
   );
 }
