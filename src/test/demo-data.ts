@@ -6,3 +6,10 @@ export function demoJob(title: string, nth = 0) {
   if (!job) throw new Error(`No sample job called ${title}`);
   return job;
 }
+
+/** A sample job seeker's anonymous id, as companies see it. */
+export function demoPublicId(firstName: string) {
+  const user = loadDemo().users.find((row) => row.firstName === firstName);
+  if (!user) throw new Error(`No sample person called ${firstName}`);
+  return user.publicId;
+}

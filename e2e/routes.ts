@@ -41,6 +41,9 @@ export const ROUTES: RouteCase[] = [
   { path: "/hiring/jobs/[id]/applicants", url: "/hiring/jobs/42/applicants", as: "company", ready: "Change the job" },
   // Application ids aren't known ahead, so the page is reached the way people do: from the list.
   { path: "/hiring/applications/[id]", url: "/hiring/jobs/42/applicants", via: { link: /^Jonas/ }, as: "company", ready: "Your answer" },
+  { path: "/hiring/talent", url: "/hiring/talent", as: "company", ready: /^\d+ people$/ },
+  { path: "/hiring/talent/[publicId]", url: "/hiring/talent", via: { link: "Backend developer" }, as: "company", ready: "Invite to apply" },
+  { path: "/hiring/invitations", url: "/hiring/invitations", as: "company", ready: "Invitations you sent" },
 ];
 
 /** Turns src/app/(group)/jobs/[id]/page.tsx into /jobs/[id]. */
