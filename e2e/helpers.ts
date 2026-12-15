@@ -35,6 +35,6 @@ export async function logIn(page: Page, who: keyof typeof ACCOUNTS) {
   await page.goto("/login");
   await page.getByLabel("Email").fill(ACCOUNTS[who]);
   await page.getByLabel("Password", { exact: true }).fill(DEMO_PASSWORD);
-  await page.getByRole("button", { name: "Log in" }).click();
+  await page.getByRole("button", { name: "Log in", exact: true }).click();
   await expect(page).not.toHaveURL(/\/login/);
 }

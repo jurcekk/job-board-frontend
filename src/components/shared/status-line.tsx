@@ -50,7 +50,7 @@ export function StatusLine({ label, steps, done, ending = "good" }: StatusLinePr
             </span>
             <span className={cn("px-1", isDone ? "font-semibold" : "text-muted-foreground")}>
               {step}
-              <span className="sr-only">{isDone ? " (done)" : " (not yet)"}</span>
+              {" "}<span className="sr-only">{isDone ? "(done)" : "(not yet)"}</span>
             </span>
           </li>
         );

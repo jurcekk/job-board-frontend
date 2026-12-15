@@ -116,6 +116,12 @@ describe("Footer", () => {
     renderWithApp(<Footer />);
     expect(screen.getByRole("link", { name: "Post a job" })).toHaveAttribute("href", "/register?type=company");
   });
+
+  it("offers settings instead of signing up to someone logged in", async () => {
+    await logInAs("seeker");
+    renderWithApp(<Footer />);
+    expect(screen.getAllByRole("link").map((link) => link.textContent)).toEqual(["Find jobs", "Settings"]);
+  });
 });
 
 describe("SessionKeeper", () => {

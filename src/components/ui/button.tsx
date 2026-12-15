@@ -3,9 +3,12 @@ import { cva, type VariantProps } from "class-variance-authority"
 import { cn } from "cn"
 import { Slot } from "radix-ui"
 
-/** With an 18px root font, h-11 is 49.5px: no button in the app is smaller than that. */
+/**
+ * With an 18px root font, min-h-11 is 49.5px: no button in the app is smaller than that. Labels may wrap onto a
+ * second line on narrow phones instead of pushing the page wider.
+ */
 const buttonVariants = cva(
-  "group/button inline-flex shrink-0 items-center justify-center gap-2 rounded-xl border-2 border-transparent text-base font-semibold whitespace-nowrap transition-[color,background-color,border-color,box-shadow,transform] duration-200 outline-none select-none focus-visible:ring-4 focus-visible:ring-ring/60 focus-visible:ring-offset-2 focus-visible:ring-offset-background active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-5",
+  "group/button inline-flex shrink-0 items-center justify-center gap-2 rounded-xl border-2 border-transparent text-center text-base leading-tight font-semibold transition-[color,background-color,border-color,box-shadow,transform] duration-200 outline-none select-none focus-visible:ring-4 focus-visible:ring-ring/60 focus-visible:ring-offset-2 focus-visible:ring-offset-background active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-5",
   {
     variants: {
       variant: {
@@ -20,9 +23,9 @@ const buttonVariants = cva(
         link: "text-primary underline decoration-2 underline-offset-4 hover:decoration-4",
       },
       size: {
-        default: "h-11 px-5",
-        sm: "h-11 px-3.5 text-sm",
-        lg: "h-13 px-7 text-lg",
+        default: "min-h-11 px-5 py-1.5",
+        sm: "min-h-11 px-3.5 py-1.5 text-sm",
+        lg: "min-h-13 px-7 py-2 text-lg",
         icon: "size-11",
       },
     },

@@ -53,8 +53,12 @@ async function answer(url: URL, init: RequestInit): Promise<Response> {
 }
 
 /** The newest unopened email for an address, so the demo can show the link that would be in the inbox. */
-export function demoInbox(to: string): DemoEmail | null {
-  return loadDemo().emails.findLast((email) => email.to === to.trim().toLowerCase() && !email.used) ?? null;
+export function demoInbox(to: string, kind?: DemoEmail["kind"]): DemoEmail | null {
+  return (
+    loadDemo().emails.findLast(
+      (email) => email.to === to.trim().toLowerCase() && !email.used && (!kind || email.kind === kind),
+    ) ?? null
+  );
 }
 
 export { resetDemo };

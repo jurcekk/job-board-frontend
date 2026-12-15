@@ -1,0 +1,85 @@
+"use client";
+
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
+import { api } from "@/lib/api/endpoints";
+import { errorMessage } from "@/lib/api/errors";
+import type { JobSummary, SavedJob } from "@/lib/api/schemas";
+import { useVisitor } from "@/stores/session";
+
+/**
+ * Everything that belongs to the logged-in account starts with "me": SessionKeeper forgets all of it when
+ * someone else logs in, so nobody sees the previous person's data.
+ */
+export const meKeys = {
+  all: ["me"] as const,
+  profile: ["me", "profile"] as const,
+  saved: ["me", "saved"] as const,
+  applications: ["me", "applications"] as const,
+  invitations: ["me", "invitations"] as const,
+  company: ["me", "company"] as const,
+  jobs: ["me", "jobs"] as const,
+  applicants: (jobId: number) => ["me", "jobs", jobId, "applicants"] as const,
+  application: (id: number) => ["me", "application", id] as const,
+  sentInvitations: ["me", "sent-invitations"] as const,
+};
+
+function useIsSeeker() {
+  const { role } = useVisitor();
+  return role === "USER";
+}
+
+export function useMyProfile({ enabled = true } = {}) {
+  return useQuery({ queryKey: meKeys.profile, queryFn: api.myProfile, enabled: useIsSeeker() && enabled });
+}
+
+export function useMyCompany({ enabled = true } = {}) {
+  const { role } = useVisitor();
+  return useQuery({ queryKey: meKeys.company, queryFn: api.myCompany, enabled: role === "COMPANY" && enabled });
+}
+
+export function useSavedJobs() {
+  return useQuery({ queryKey: meKeys.saved, queryFn: api.savedJobs, enabled: useIsSeeker() });
+}
+
+export function useMyApplications() {
+  return useQuery({ queryKey: meKeys.applications, queryFn: api.myApplications, enabled: useIsSeeker() });
+}
+
+/** The job seeker's application to this job, if they sent one and didn't withdraw it. */
+export function useApplicationFor(jobId: number) {
+  const { data } = useMyApplications();
+  return data?.find((application) => application.job.id === jobId);
+}
+
+export function useIsSaved(jobId: number): boolean {
+  const { data } = useSavedJobs();
+  return Boolean(data?.some((row) => row.job.id === jobId));
+}
+
+/** Saves or un-saves a job. The button changes at once; if the backend says no, it changes back. */
+export function useToggleSave() {
+  const queryClient = useQueryClient();
+  const mutation = useMutation({
+    mutationFn: ({ job, save }: { job: JobSummary; save: boolean }) => (save ? api.saveJob(job.id) : api.unsaveJob(job.id)),
+    onMutate: async ({ job, save }) => {
+      await queryClient.cancelQueries({ queryKey: meKeys.saved });
+      const previous = queryClient.getQueryData<SavedJob[]>(meKeys.saved);
+      queryClient.setQueryData<SavedJob[]>(meKeys.saved, (rows = []) => {
+        const others = rows.filter((row) => row.job.id !== job.id);
+        return save ? [{ job, savedAt: new Date().toISOString() }, ...others] : others;
+      });
+      return { previous };
+    },
+    onError: (error, _variables, context) => {
+      queryClient.setQueryData(meKeys.saved, context?.previous);
+      toast.error(errorMessage(error));
+    },
+    onSuccess: (_data, { job, save }) => {
+      if (save) toast.success("Saved. You'll find it under Saved jobs.");
+      else toast("Removed from your saved jobs.", { action: { label: "Undo", onClick: () => mutation.mutate({ job, save: true }) } });
+    },
+    onSettled: () => queryClient.invalidateQueries({ queryKey: meKeys.saved }),
+  });
+  return mutation;
+}

@@ -1,6 +1,7 @@
 import "@testing-library/jest-dom/vitest";
 import { cleanup } from "@testing-library/react";
 import { afterEach, beforeEach, vi } from "vitest";
+import { matchMediaFor } from "@/test/media";
 import { navigation, resetNavigation } from "@/test/navigation";
 import { useSessionStore } from "@/stores/session";
 
@@ -27,19 +28,6 @@ class Observer {
   }
 }
 Object.assign(globalThis, { ResizeObserver: Observer, IntersectionObserver: Observer });
-Object.defineProperty(window, "matchMedia", {
-  writable: true,
-  value: (query: string) => ({
-    matches: false,
-    media: query,
-    onchange: null,
-    addListener: () => {},
-    removeListener: () => {},
-    addEventListener: () => {},
-    removeEventListener: () => {},
-    dispatchEvent: () => false,
-  }),
-});
 window.scrollTo = () => {};
 Element.prototype.scrollIntoView = () => {};
 Element.prototype.hasPointerCapture ??= () => false;
@@ -48,6 +36,7 @@ URL.createObjectURL ??= () => "blob:test";
 URL.revokeObjectURL ??= () => {};
 
 beforeEach(() => {
+  matchMediaFor("nothing matches this");
   localStorage.clear();
   useSessionStore.setState({ session: null, expired: false, ready: true });
   resetNavigation();

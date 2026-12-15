@@ -13,6 +13,17 @@ export interface RouteCase {
 
 export const ROUTES: RouteCase[] = [
   { path: "/", url: "/", ready: "Just pinned up" },
+  { path: "/jobs", url: "/jobs?workMode=HYBRID", ready: /^\d+ jobs$/ },
+  // In the demo data, job 42 is an open job of company 1.
+  { path: "/jobs/[id]", url: "/jobs/42", ready: "About the job" },
+  { path: "/companies/[id]", url: "/companies/1", ready: /^Open jobs \(\d+\)$/ },
+  { path: "/login", url: "/login", ready: "Forgot your password?" },
+  { path: "/register", url: "/register", ready: "Which account do you need?" },
+  { path: "/check-email", url: "/check-email?email=eva%40example.com", ready: "Check your email" },
+  { path: "/verify-email", url: "/verify-email?token=old", ready: "This link doesn't work any more" },
+  { path: "/forgot-password", url: "/forgot-password", ready: "Send me a link" },
+  { path: "/reset-password", url: "/reset-password?token=x", ready: "Type it again" },
+  { path: "/settings", url: "/settings", as: "seeker", ready: "anna@jobseeker.example" },
 ];
 
 /** Turns src/app/(group)/jobs/[id]/page.tsx into /jobs/[id]. */

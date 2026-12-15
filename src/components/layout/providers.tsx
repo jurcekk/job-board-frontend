@@ -4,6 +4,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MotionConfig } from "motion/react";
 import { ThemeProvider } from "next-themes";
 import type { ReactNode } from "react";
+import { RouteTracker } from "@/components/layout/route-tracker";
 import { SessionKeeper } from "@/components/layout/session-keeper";
 import { Toaster } from "@/components/ui/sonner";
 import { ApiError, NO_ANSWER } from "@/lib/api/errors";
@@ -36,6 +37,7 @@ export function Providers({ children }: { children: ReactNode }) {
       <MotionConfig reducedMotion="user" transition={{ duration: 0.25, ease: "easeOut" }}>
         <QueryClientProvider client={getQueryClient()}>
           <SessionKeeper />
+          <RouteTracker />
           {children}
           <Toaster position="top-center" closeButton toastOptions={{ duration: 7000 }} />
         </QueryClientProvider>

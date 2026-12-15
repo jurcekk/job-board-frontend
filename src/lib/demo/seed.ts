@@ -11,10 +11,9 @@ import type { ApplicationRow, CompanyRow, DemoDb, FileRow, InvitationRow, JobRow
 
 /** Raise this when the shape of the data changes: browsers then start over with fresh sample data. */
 export const DEMO_VERSION = 1;
-export const DEMO_PASSWORD = "dev-password";
-/** The same sample logins as the backend's DevDataSeeder. */
-export const DEMO_SEEKER = "anna@jobseeker.example";
-export const DEMO_COMPANY = "hr@northwind.example";
+import { DEMO_COMPANY, DEMO_PASSWORD, DEMO_SEEKER } from "@/lib/demo/accounts";
+
+export { DEMO_COMPANY, DEMO_PASSWORD, DEMO_SEEKER };
 
 /**
  * Enough to keep a typed password from lying around in localStorage as readable text. Not real security,
