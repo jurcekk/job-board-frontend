@@ -16,15 +16,14 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { FilterForm } from "@/features/jobs/filter-form";
 import { FilterSheet } from "@/features/jobs/filter-sheet";
 import { JobCard } from "@/features/jobs/job-card";
-import { JobPreview } from "@/features/jobs/job-preview";
 import { useCategories, useJobSearch } from "@/features/jobs/queries";
 import { activeFilters, clean, PAGE_SIZE, readSearch, searchHref, type JobFilters } from "@/features/jobs/search-params";
-import { useMediaQuery } from "@/hooks/use-media-query";
 import type { JobSearch } from "@/lib/api/endpoints";
 import { JOB_SORTS, type JobSort } from "@/lib/api/schemas";
 import { COUNTRIES, countryName } from "@/lib/countries";
 import { plural } from "@/lib/format";
 import { JOB_SORT_LABELS } from "@/lib/labels";
+import { cn } from "@/lib/utils";
 import { useRecentSearches } from "@/stores/recent-searches";
 
 export function JobSearchPage() {
@@ -35,9 +34,6 @@ export function JobSearchPage() {
   const { data, error, isPending, isPlaceholderData, refetch } = useJobSearch({ ...search, size: PAGE_SIZE });
   const { data: categories } = useCategories();
   const remember = useRecentSearches((state) => state.remember);
-  // Beside the list there's only room for a preview on wide screens.
-  const wide = useMediaQuery("(min-width: 80rem)");
-  const selectedId = Number(params.get("job")) || data?.content[0]?.id;
   const chips = activeFilters(search, categories);
 
   /** Filters replace the address (Back leaves the search); a new search or page adds to it. */
@@ -90,7 +86,7 @@ export function JobSearchPage() {
 
       <RecentSearches hidden={chips.length > 0} />
 
-      <div className="mt-8 grid gap-8 lg:grid-cols-[16rem_1fr] xl:grid-cols-[16rem_minmax(0,1fr)_minmax(0,1.15fr)]">
+      <div className="mt-8 grid gap-8 lg:grid-cols-[16rem_minmax(0,1fr)]">
         <aside aria-label="Filters" className="hidden lg:block">
           <h2 className="mb-5 text-2xl font-bold">Filters</h2>
           <FilterForm value={filters} onChange={(patch) => show({ ...filters, ...patch, sort })} />
@@ -157,20 +153,18 @@ export function JobSearchPage() {
               <NoResults filters={filters} onClear={() => show({ sort })} />
             ) : (
               <>
-                <ul className={isPlaceholderData ? "grid gap-4 opacity-60 transition-opacity" : "grid gap-4 transition-opacity"}>
+                {/* Two side by side when there's room, so wide screens don't stretch the cards. */}
+                <ul className={cn("grid gap-4 transition-opacity xl:grid-cols-2", isPlaceholderData && "opacity-60")}>
                   <AnimatePresence initial={false} mode="popLayout">
                     {data.content.map((job, index) => (
                       <motion.li
                         key={job.id}
+                        className="h-full"
                         initial={{ opacity: 0, y: 12 }}
                         animate={{ opacity: 1, y: 0 }}
                         transition={{ delay: Math.min(index, 8) * 0.04 }}
                       >
-                        <JobCard
-                          job={job}
-                          href={wide ? searchHref(search, { job: String(job.id) }) : undefined}
-                          selected={wide && job.id === selectedId}
-                        />
+                        <JobCard job={job} />
                       </motion.li>
                     ))}
                   </AnimatePresence>
@@ -183,13 +177,6 @@ export function JobSearchPage() {
           </div>
         </section>
 
-        {wide && selectedId && (
-          <aside aria-label="Selected job" className="hidden xl:block">
-            <div className="sticky top-24 max-h-[calc(100dvh-7rem)] overflow-y-auto rounded-3xl border bg-card p-6">
-              <JobPreview id={selectedId} />
-            </div>
-          </aside>
-        )}
       </div>
     </div>
   );

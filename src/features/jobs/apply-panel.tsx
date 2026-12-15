@@ -45,10 +45,11 @@ export function ApplyPanel({ job }: { job: Job }) {
     return <Notice tone="warning" title="This job isn't taking applications any more" />;
   }
 
+  // On phones the main action takes the whole width, the other two share the row below.
   const actions = (primary: React.ReactNode) => (
-    <div className="flex flex-wrap gap-3">
+    <div className="flex flex-wrap gap-3 max-sm:*:flex-1 max-sm:*:px-4 max-sm:[&>:first-child]:basis-full">
       {primary}
-      <SaveButton job={job} className="min-h-13 px-5" />
+      <SaveButton job={job} size="lg" />
       <CopyLink />
     </div>
   );
@@ -115,7 +116,7 @@ function CopyLink() {
     }
   }
   return (
-    <Button variant="ghost" size="lg" onClick={copy}>
+    <Button variant="outline" size="lg" onClick={copy}>
       <Link2 aria-hidden="true" />
       Copy link
     </Button>

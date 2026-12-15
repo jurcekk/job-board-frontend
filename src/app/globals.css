@@ -169,11 +169,8 @@
     @apply rounded-md outline-3 outline-offset-3 outline-ring;
   }
 
-  @media (prefers-reduced-motion: no-preference) {
-    html {
-      scroll-behavior: smooth;
-    }
-  }
+  /* No smooth scrolling for the whole page: it would also turn Back's return to the earlier place into a long glide
+     from the top. */
 
   @media (prefers-reduced-motion: reduce) {
     *,

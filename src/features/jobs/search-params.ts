@@ -62,7 +62,7 @@ export function readSearch(params: URLSearchParams): JobSearch & { page: number 
 }
 
 /** The address of a search; the first page and the default sort are left out to keep links short. */
-export function searchHref(search: JobSearch, extra: Record<string, string | undefined> = {}): string {
+export function searchHref(search: JobSearch): string {
   const params = new URLSearchParams();
   const { page, size: _size, ...rest } = search;
   for (const [key, value] of Object.entries(rest)) {
@@ -72,7 +72,6 @@ export function searchHref(search: JobSearch, extra: Record<string, string | und
     else params.set(key, String(value));
   }
   if (page && page > 0) params.set("page", String(page + 1));
-  for (const [key, value] of Object.entries(extra)) if (value) params.set(key, value);
   const query = params.toString();
   return query ? `/jobs?${query}` : "/jobs";
 }

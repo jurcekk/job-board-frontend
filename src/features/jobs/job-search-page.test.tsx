@@ -118,16 +118,12 @@ describe("JobSearchPage", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent(/can't reach Job Board/);
   });
 
-  it("on wide screens, shows the chosen job beside the list", async () => {
+  it("on wide screens too, a job opens its own page; nothing is shown beside the list", async () => {
     matchMediaFor("80rem");
     at("/jobs?q=Nurse");
     renderWithApp(<JobSearchPage />);
     const [first] = await screen.findAllByRole("article");
-    const link = within(first).getAllByRole("link")[0];
-    expect(link).toHaveAttribute("href", expect.stringMatching(/^\/jobs\?q=Nurse&job=\d+$/));
-    expect(link).toHaveAttribute("aria-current", "true");
-    const preview = screen.getByRole("complementary", { name: "Selected job" });
-    expect(await within(preview).findByRole("heading", { level: 2, name: first.querySelector("h2")!.textContent! })).toBeInTheDocument();
-    expect(within(preview).getByRole("link", { name: /Open the job's own page/ })).toHaveAttribute("href", expect.stringMatching(/^\/jobs\/\d+$/));
+    expect(within(first).getAllByRole("link")[0]).toHaveAttribute("href", expect.stringMatching(/^\/jobs\/\d+$/));
+    expect(screen.queryByRole("complementary", { name: "Selected job" })).not.toBeInTheDocument();
   });
 });

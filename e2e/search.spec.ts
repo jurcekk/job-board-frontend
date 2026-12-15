@@ -38,14 +38,40 @@ test.describe("job search", () => {
 
     const title = await cards.first().getByRole("heading").textContent();
     await cards.first().getByRole("link").first().click();
-    if (testInfo.project.name === "desktop") {
-      // Wide screens show the job beside the list.
-      await expect(page.getByRole("complementary", { name: "Selected job" }).getByRole("heading", { name: title! })).toBeVisible();
-    } else {
-      await expect(page.getByRole("heading", { level: 1, name: title! })).toBeVisible();
-      await page.getByRole("link", { name: "Back to the jobs" }).click();
-      await expect(page).toHaveURL(/page=2/);
+    await expect(page.getByRole("heading", { level: 1, name: title! })).toBeVisible();
+    await page.getByRole("link", { name: "Back to the jobs" }).click();
+    await expect(page).toHaveURL(/page=2/);
+  });
+
+  test("a job far down the list opens without a jump, and Back returns to the same place", async ({ page }) => {
+    await page.goto("/jobs");
+    const cards = page.getByRole("main").getByRole("article");
+    await expect(cards).toHaveCount(20);
+    const card = cards.nth(17);
+    const title = (await card.getByRole("heading").textContent())!;
+    await card.scrollIntoViewIfNeeded();
+    const before = await page.evaluate(() => scrollY);
+    expect(before).toBeGreaterThan(1000);
+
+    const heading = page.getByRole("heading", { level: 1, name: title });
+    async function expectSamePlace() {
+      await expect(page).toHaveURL(/\/jobs$/);
+      await expect(card).toBeInViewport();
+      expect(Math.abs((await page.evaluate(() => scrollY)) - before)).toBeLessThan(50);
     }
+
+    await card.getByRole("link", { name: title, exact: true }).click();
+    await expect(heading).toBeVisible();
+    // The job's page starts at its top.
+    await expect.poll(() => page.evaluate(() => scrollY)).toBe(0);
+    // The page's own Back link…
+    await page.getByRole("link", { name: "Back to the jobs" }).click();
+    await expectSamePlace();
+    // …and the browser's Back button.
+    await card.getByRole("link", { name: title, exact: true }).click();
+    await expect(heading).toBeVisible();
+    await page.goBack();
+    await expectSamePlace();
   });
 
   test("searches from the search box and offers the search again later", async ({ page }) => {

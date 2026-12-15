@@ -11,8 +11,8 @@ import { loginHref } from "@/lib/paths";
 import { cn } from "@/lib/utils";
 import { useVisitor } from "@/stores/session";
 
-/** Keeps a job for later. Guests are asked to log in first; companies don't save jobs. */
-export function SaveButton({ job, className }: { job: JobSummary; className?: string }) {
+/** Keeps a job for later. Guests are asked to log in first; companies don't save jobs. Small on cards, large on a job's page. */
+export function SaveButton({ job, size = "sm", className }: { job: JobSummary; size?: "sm" | "lg"; className?: string }) {
   const { status, role } = useVisitor();
   const pathname = usePathname();
   const saved = useIsSaved(job.id);
@@ -22,7 +22,7 @@ export function SaveButton({ job, className }: { job: JobSummary; className?: st
 
   if (status === "guest") {
     return (
-      <Button variant="outline" size="sm" asChild className={className}>
+      <Button variant="outline" size={size} asChild className={className}>
         <Link href={loginHref(pathname)}>
           <Bookmark aria-hidden="true" />
           Save{" "}<span className="sr-only">{job.title} (log in first)</span>
@@ -34,7 +34,7 @@ export function SaveButton({ job, className }: { job: JobSummary; className?: st
   return (
     <Button
       variant="outline"
-      size="sm"
+      size={size}
       aria-pressed={saved}
       onClick={() => toggle.mutate({ job, save: !saved })}
       className={cn(saved && "border-primary text-primary", className)}

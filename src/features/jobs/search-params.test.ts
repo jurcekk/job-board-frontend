@@ -35,7 +35,7 @@ describe("searchHref", () => {
     expect(searchHref({})).toBe("/jobs");
     expect(searchHref({ q: "nurse", sort: "NEWEST", page: 0 })).toBe("/jobs?q=nurse");
     expect(searchHref({ skills: ["A", "B"], sort: "SALARY", page: 1 })).toBe("/jobs?skills=A&skills=B&sort=SALARY&page=2");
-    expect(searchHref({ q: "x", size: 20 }, { job: "7" })).toBe("/jobs?q=x&job=7");
+    expect(searchHref({ q: "x", size: 20 })).toBe("/jobs?q=x");
   });
 
   it("round-trips through readSearch", () => {

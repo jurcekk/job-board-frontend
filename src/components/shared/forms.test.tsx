@@ -1,6 +1,6 @@
 import { screen, waitFor, within } from "@testing-library/react";
-import { useState } from "react";
-import { describe, expect, it } from "vitest";
+import { cloneElement, useState } from "react";
+import { describe, expect, it, vi } from "vitest";
 import { BackLink } from "@/components/shared/back-link";
 import { EmptyState } from "@/components/shared/empty-state";
 import { Field } from "@/components/shared/field";
@@ -9,7 +9,7 @@ import { Pagination } from "@/components/shared/pagination";
 import { SkillInput } from "@/components/shared/skill-input";
 import { Input } from "@/components/ui/input";
 import { SearchX } from "lucide-react";
-import { navigation } from "@/test/navigation";
+import { at, navigation } from "@/test/navigation";
 import { renderWithApp } from "@/test/render";
 import { RouteTracker } from "@/components/layout/route-tracker";
 import { useRouteHistory } from "@/stores/route-history";
@@ -104,6 +104,26 @@ describe("BackLink", () => {
     useRouteHistory.getState().visit("/jobs");
     useRouteHistory.getState().visit("/jobs");
     expect(useRouteHistory.getState()).toMatchObject({ previous: "/", current: "/jobs" });
+  });
+
+  it("starts a newly opened page at its top, but not a page reached with Back", () => {
+    const scrollTo = vi.spyOn(window, "scrollTo").mockImplementation(() => {});
+    at("/jobs");
+    const tracker = <RouteTracker />;
+    // A copy each time: React skips an element it has already shown.
+    const { rerender } = renderWithApp(tracker);
+    expect(scrollTo).not.toHaveBeenCalled();
+
+    at("/jobs/1");
+    rerender(cloneElement(tracker));
+    expect(scrollTo).toHaveBeenCalledExactlyOnceWith(0, 0);
+
+    window.history.replaceState(null, "", "/jobs");
+    window.dispatchEvent(new PopStateEvent("popstate"));
+    at("/jobs");
+    rerender(cloneElement(tracker));
+    expect(scrollTo).toHaveBeenCalledOnce();
+    window.history.replaceState(null, "", "/");
   });
 });
 

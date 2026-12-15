@@ -128,7 +128,6 @@ test("the backend's acceptance scenario, through the browser", async ({ page }) 
   await test.step("2. Anyone finds the job with each filter; drafts never show up", async () => {
     for (const query of ["q=kotlin", "country=SI", "city=Maribor", "workMode=HYBRID", "skills=Kotlin", "employmentType=FULL_TIME&experienceLevel=MID", "minSalary=3000&salaryPeriod=MONTH"]) {
       await page.goto(`/jobs?${query}`);
-      // One result; on a wide screen the first result is also shown beside the list, without a link.
       await expect(page.getByRole("heading").getByRole("link", { name: job, exact: true }), query).toHaveCount(1);
     }
     await page.goto("/jobs?q=secret+draft");
