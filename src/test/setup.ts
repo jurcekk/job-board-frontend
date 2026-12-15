@@ -3,6 +3,7 @@ import { cleanup } from "@testing-library/react";
 import { afterEach, beforeEach, vi } from "vitest";
 import { matchMediaFor } from "@/test/media";
 import { navigation, resetNavigation } from "@/test/navigation";
+import { useJobDrafts } from "@/stores/job-drafts";
 import { useSessionStore } from "@/stores/session";
 
 vi.mock("next/navigation", () => ({
@@ -41,6 +42,8 @@ beforeEach(() => {
   localStorage.clear();
   sessionStorage.clear();
   useSessionStore.setState({ session: null, expired: false, ready: true });
+  // Stores kept in the browser also live in memory: each test starts without what an earlier one left.
+  useJobDrafts.setState({ drafts: {} });
   resetNavigation();
 });
 

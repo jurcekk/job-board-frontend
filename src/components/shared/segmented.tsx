@@ -2,6 +2,7 @@
 
 import { motion } from "motion/react";
 import { useId } from "react";
+import { cn } from "@/lib/utils";
 
 interface SegmentedProps<T extends string> {
   /** Says what is being chosen, for screen readers. */
@@ -15,7 +16,13 @@ interface SegmentedProps<T extends string> {
 export function Segmented<T extends string>({ label, options, value, onChange }: SegmentedProps<T>) {
   const name = useId();
   return (
-    <fieldset className="flex w-full min-w-0 rounded-2xl border-2 border-input bg-card p-1 sm:w-fit">
+    // Four choices don't fit side by side on a phone: they go two by two there.
+    <fieldset
+      className={cn(
+        "w-full min-w-0 rounded-2xl border-2 border-input bg-card p-1 sm:flex sm:w-fit",
+        options.length > 3 ? "grid grid-cols-2" : "flex",
+      )}
+    >
       <legend className="sr-only">{label}</legend>
       {options.map((option) => (
         <label

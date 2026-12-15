@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 import { CompanyMark } from "@/components/shared/company-mark";
 import { Markdown } from "@/components/shared/markdown";
 import { Badge } from "@/components/ui/badge";
-import { JobFacts } from "@/features/jobs/job-facts";
+import { JobFacts, NOT_CHOSEN } from "@/features/jobs/job-facts";
 import type { Job } from "@/lib/api/schemas";
 import { closesIn, formatDay, marketDay, timeAgo } from "@/lib/dates";
 import { formatPeriodOfPay, formatSalaryRange } from "@/lib/format";
@@ -51,7 +51,7 @@ export function JobDetails({ job, variant = "page", actions }: JobDetailsProps) 
 
       <dl className="mt-6 grid gap-x-6 gap-y-4 @lg:grid-cols-2">
         <Fact icon={GraduationCap} term="Experience">
-          {EXPERIENCE_LEVEL_LABELS[job.experienceLevel]}
+          {EXPERIENCE_LEVEL_LABELS[job.experienceLevel] ?? NOT_CHOSEN}
         </Fact>
         <Fact icon={Shapes} term="Kind of work">
           <Link href={`/jobs?categoryId=${job.category.id}`} className="underline underline-offset-4">

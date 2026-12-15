@@ -21,6 +21,8 @@ export const meKeys = {
   company: ["me", "company"] as const,
   jobs: ["me", "jobs"] as const,
   applicants: (jobId: number) => ["me", "jobs", jobId, "applicants"] as const,
+  /** One of the company's own jobs, drafts included. Not under "jobs", so a list refresh doesn't reload it. */
+  job: (id: number) => ["me", "job", id] as const,
   application: (id: number) => ["me", "application", id] as const,
   sentInvitations: ["me", "sent-invitations"] as const,
 };

@@ -9,6 +9,8 @@ export interface RouteCase {
   as?: "seeker" | "company";
   /** Text that shows the page has finished loading. */
   ready: string | RegExp;
+  /** For pages whose address isn't known ahead: open `url`, then follow the link named `link`. */
+  via?: { link: string | RegExp };
 }
 
 export const ROUTES: RouteCase[] = [
@@ -31,6 +33,14 @@ export const ROUTES: RouteCase[] = [
   { path: "/me/applications", url: "/me/applications", as: "seeker", ready: "Data Engineer" },
   { path: "/me/saved", url: "/me/saved", as: "seeker", ready: "No longer taking applications" },
   { path: "/me/invitations", url: "/me/invitations", as: "seeker", ready: "Data Analyst" },
+  { path: "/hiring", url: "/hiring", as: "company", ready: "Latest applications" },
+  { path: "/hiring/profile", url: "/hiring/profile", as: "company", ready: "About the company" },
+  { path: "/hiring/jobs", url: "/hiring/jobs", as: "company", ready: "Drafts are only visible to you" },
+  { path: "/hiring/jobs/new", url: "/hiring/jobs/new", as: "company", ready: "Step 1 of 4" },
+  { path: "/hiring/jobs/[id]/edit", url: "/hiring/jobs/42/edit", as: "company", ready: "Step 1 of 4" },
+  { path: "/hiring/jobs/[id]/applicants", url: "/hiring/jobs/42/applicants", as: "company", ready: "Change the job" },
+  // Application ids aren't known ahead, so the page is reached the way people do: from the list.
+  { path: "/hiring/applications/[id]", url: "/hiring/jobs/42/applicants", via: { link: /^Jonas/ }, as: "company", ready: "Your answer" },
 ];
 
 /** Turns src/app/(group)/jobs/[id]/page.tsx into /jobs/[id]. */
