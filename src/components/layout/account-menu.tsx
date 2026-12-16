@@ -13,12 +13,11 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { logOut } from "@/features/auth/log-out";
 import type { Role } from "@/lib/api/schemas";
-import { useSessionStore } from "@/stores/session";
 
 export function AccountMenu({ role }: { role: Role }) {
   const router = useRouter();
-  const logOut = useSessionStore((state) => state.logOut);
   const { href, label, icon: ProfileIcon } = PROFILE_LINK[role];
 
   return (
@@ -46,8 +45,8 @@ export function AccountMenu({ role }: { role: Role }) {
         <ThemeChoices />
         <DropdownMenuSeparator />
         <DropdownMenuItem
-          onSelect={() => {
-            logOut();
+          onSelect={async () => {
+            await logOut();
             router.push("/");
           }}
         >

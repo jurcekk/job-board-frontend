@@ -39,6 +39,5 @@ export function renderWithApp(ui: ReactElement, options?: Omit<RenderOptions, "w
 /** Logs in through the demo API, like the login page does. */
 export async function logInAs(who: "seeker" | "company" | string, password = DEMO_PASSWORD) {
   const email = who === "seeker" ? DEMO_SEEKER : who === "company" ? DEMO_COMPANY : who;
-  const { accessToken } = await api.login({ email, password });
-  return useSessionStore.getState().logIn(accessToken);
+  return useSessionStore.getState().logIn(await api.login({ email, password }));
 }

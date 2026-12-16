@@ -24,6 +24,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import { logOut } from "@/features/auth/log-out";
 import { useMyCompany, useMyProfile } from "@/features/me/queries";
 import { useHydrated } from "@/hooks/use-hydrated";
 import { api } from "@/lib/api/endpoints";
@@ -128,12 +129,14 @@ function ChangePassword() {
 
 function LogOutButton() {
   const router = useRouter();
-  const logOut = useSessionStore((state) => state.logOut);
+  const [busy, setBusy] = useState(false);
   return (
     <Button
       variant="outline"
-      onClick={() => {
-        logOut();
+      disabled={busy}
+      onClick={async () => {
+        setBusy(true);
+        await logOut();
         router.push("/");
         toast.success("You're logged out.");
       }}
@@ -152,13 +155,13 @@ const WHAT_IS_DELETED: Record<Role, string> = {
 function DeleteAccount({ role }: { role: Role }) {
   const router = useRouter();
   const queryClient = useQueryClient();
-  const logOut = useSessionStore((state) => state.logOut);
+  const forget = useSessionStore((state) => state.logOut);
   const [confirming, setConfirming] = useState(false);
   const form = useForm({ resolver: zodResolver(deleteAccountRequest), defaultValues: { password: "" } });
   const remove = useMutation({
     mutationFn: api.deleteAccount,
     onSuccess: () => {
-      logOut();
+      forget(); // the backend has already ended the login and deleted its cookies
       queryClient.clear();
       router.replace("/");
       toast.success("Your account is deleted. Thank you for using Job Board.");

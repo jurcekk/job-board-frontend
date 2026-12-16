@@ -4,8 +4,8 @@ import { jobRequest, type JobRequest } from "@/lib/api/requests";
 import { addDays, today } from "@/lib/dates";
 import { DEMO_PASSWORD } from "@/lib/demo/seed";
 import { demoFetch, demoInbox } from "@/lib/demo/server";
-import { loadDemo, resetDemo, saveDemo } from "@/lib/demo/store";
-import { useSessionStore } from "@/stores/session";
+import { loadCookies, loadDemo, resetDemo, saveCookies, saveDemo } from "@/lib/demo/store";
+import { logOut } from "@/features/auth/log-out";
 import { logInAs } from "@/test/render";
 import { fakePdf, hugeFile, pdfFile, pngFile } from "@/test/files";
 
@@ -46,7 +46,7 @@ describe("accounts", () => {
     await api.resendVerification("eva@example.com");
     await rejects(api.verifyEmail(first), 400, /invalid, has expired or has already been used/);
     await api.verifyEmail(demoInbox("eva@example.com")!.token);
-    expect((await api.login({ email: "EVA@example.com", password: "secret-123" })).tokenType).toBe("Bearer");
+    expect((await api.login({ email: "EVA@example.com", password: "secret-123" })).email).toBe("eva@example.com");
   });
 
   it("refuses a wrong password without saying which part was wrong", async () => {
@@ -88,11 +88,55 @@ describe("access rules", () => {
     expect((await demoFetch("http://api.test/api/v1/nothing")).status).toBe(404);
   });
 
-  it("refuses a token for a deleted account", async () => {
-    const session = await logInAs("marko@jobseeker.example");
+  it("deletes the login cookies with the account", async () => {
+    await logInAs("marko@jobseeker.example");
     await api.deleteAccount(DEMO_PASSWORD);
-    const response = await demoFetch("http://api.test/api/v1/jobs", { headers: { Authorization: `Bearer ${session.token}` } });
-    expect(response.status).toBe(401);
+    expect(loadCookies()).toEqual({ access: null, refresh: null });
+    await rejects(api.account(), 401);
+  });
+
+  it("refuses a login cookie that no longer works, even on public pages, and drops it", async () => {
+    await logInAs("seeker");
+    const db = loadDemo();
+    db.sessions[0].accessExpiresAt = new Date(Date.now() - 1000).toISOString();
+    saveDemo(db);
+    expect((await demoFetch("http://api.test/api/v1/jobs")).status).toBe(401);
+    expect((await demoFetch("http://api.test/api/v1/jobs")).status).toBe(200);
+  });
+
+  it("renews a login once per refresh token, and ends it when an old one comes back", async () => {
+    await logInAs("seeker");
+    const copied = loadCookies();
+    expect((await demoFetch("http://api.test/api/v1/auth/refresh", { method: "POST" })).status).toBe(204);
+    expect(loadCookies().refresh).not.toBe(copied.refresh);
+    await api.account();
+
+    saveCookies(copied);
+    expect((await demoFetch("http://api.test/api/v1/auth/refresh", { method: "POST" })).status).toBe(401);
+    expect(loadCookies()).toEqual({ access: null, refresh: null });
+    expect(loadDemo().sessions[0].endedAt).not.toBeNull();
+  });
+
+  it("logs out other devices when the password changes, and every device after a reset", async () => {
+    await logInAs("seeker");
+    const laptop = loadCookies();
+    await logInAs("seeker");
+    await api.changePassword({ currentPassword: DEMO_PASSWORD, newPassword: "new-password-1" });
+    await api.account(); // this device stays logged in
+    saveCookies(laptop);
+    await rejects(api.account(), 401);
+
+    await logInAs("seeker", "new-password-1");
+    await api.forgotPassword("anna@jobseeker.example");
+    await api.resetPassword({ token: demoInbox("anna@jobseeker.example")!.token, newPassword: "new-password-2" });
+    await rejects(api.account(), 401);
+  });
+
+  it("logs out", async () => {
+    await logInAs("company");
+    await api.logout();
+    expect(loadCookies()).toEqual({ access: null, refresh: null });
+    expect(loadDemo().sessions.every((row) => row.endedAt)).toBe(true);
   });
 });
 
@@ -152,7 +196,7 @@ describe("a company's jobs", () => {
     expect(draft).toMatchObject({ status: "DRAFT", publishedAt: null, skills: ["baking", "Teamwork"] });
 
     // A job seeker can't see a draft; its own company can.
-    useSessionStore.getState().logOut();
+    await logOut();
     await rejects(api.job(draft.id), 404);
     await logInAs("bake@graz.at", "secret-123");
     expect((await api.job(draft.id)).title).toBe("Night Baker");
@@ -410,7 +454,7 @@ describe("deleting accounts", () => {
     const ownerEmail = loadDemo().accounts.find((account) => account.id === owner.accountId)!.email;
     const jobs = await api.myJobs();
     await api.deleteAccount(DEMO_PASSWORD);
-    useSessionStore.getState().logOut();
+    await logOut();
     await rejects(api.company(jobs[0].company.id), 404);
     expect((await api.searchJobs({ q: companyName })).totalElements).toBe(0);
 
@@ -418,7 +462,7 @@ describe("deleting accounts", () => {
     const affected = (await api.myApplications()).filter(({ job }) => job.company.name === companyName);
     expect(affected.length).toBeGreaterThan(0);
     expect(affected.every(({ job }) => job.removed && job.id === null)).toBe(true);
-    useSessionStore.getState().logOut();
+    await logOut();
     await api.registerCompany({ email: ownerEmail, password: "secret-123", name: "Second try" });
   });
 });

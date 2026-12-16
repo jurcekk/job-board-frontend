@@ -7,7 +7,7 @@ import { EditJobPage, NewJobPage } from "@/features/company/job-pages";
 import { MyJobsPage } from "@/features/company/my-jobs-page";
 import { CompanyHome } from "@/features/company-home/company-home";
 import { api } from "@/lib/api/endpoints";
-import { addDays, today } from "@/lib/dates";
+import { addDays, formatDay, today } from "@/lib/dates";
 import * as download from "@/lib/download";
 import { useJobDrafts } from "@/stores/job-drafts";
 import { demoJob } from "@/test/demo-data";
@@ -20,15 +20,17 @@ const article = (name: string) => screen.getByRole("article", { name });
 const jobCard = (id: number) => document.getElementById(`job-${id}`)!.closest("article")!;
 
 describe("MyJobsPage", () => {
-  it("shows each job's state in words and counts the newest jobs' applicants", async () => {
+  it("shows each job's state in words and how many people applied", async () => {
     await logInAs("company");
     renderWithApp(<MyJobsPage />);
     await screen.findByRole("heading", { name: "Our jobs" });
     await screen.findAllByRole("article");
     expect(within(jobCard(72)).getByText("Open")).toBeInTheDocument();
-    // Job 44 is one of the five newest open jobs; job 42 isn't, so its applicants aren't counted.
-    expect(await within(jobCard(44)).findByText("1 applicant")).toBeInTheDocument();
-    expect(within(jobCard(42)).queryByText(/applicant/)).not.toBeInTheDocument();
+    expect(within(jobCard(44)).getByText("1 applicant")).toBeInTheDocument();
+    // Job 42's two applications haven't been opened yet.
+    expect(within(jobCard(42)).getByText("2 applicants")).toBeInTheDocument();
+    expect(within(jobCard(42)).getByText("2 new")).toBeInTheDocument();
+    expect(within(jobCard(72)).getByText("0 applicants")).toBeInTheDocument();
     expect(within(jobCard(75)).getByText("Draft")).toBeInTheDocument();
     expect(within(jobCard(74)).getByText("Closed")).toBeInTheDocument();
     expect(within(jobCard(73)).getByText("Last day passed")).toBeInTheDocument();
@@ -54,7 +56,8 @@ describe("MyJobsPage", () => {
 
     await user.click(within(jobCard(75)).getByRole("button", { name: "Publish Accountant" }));
     let question = await screen.findByRole("alertdialog", { name: "Publish “Accountant”?" });
-    expect(question).toHaveTextContent(/apply until 30 December 2026/);
+    // The sample dates are relative to today, so the expected date is too.
+    expect(question).toHaveTextContent(`apply until ${formatDay(demoJob("Accountant", 1).expirationDate)}`);
     await user.click(within(question).getByRole("button", { name: "Yes, publish it" }));
     expect(await screen.findByText("The job is published.")).toBeInTheDocument();
     await waitFor(() => expect(within(jobCard(75)).getByText("Open")).toBeInTheDocument());
@@ -275,10 +278,10 @@ describe("CompanyHome", () => {
     await logInAs("company");
     renderWithApp(<CompanyHome />);
     expect(await screen.findByRole("heading", { name: "Hello, Northwind Software" })).toBeInTheDocument();
-    // Job 42's two new applicants aren't among the five newest jobs, and the page says what it counts.
-    expect(await screen.findByText("None waiting for you")).toBeInTheDocument();
-    expect(screen.getByText("Applicant numbers cover your 5 newest open jobs.")).toBeInTheDocument();
+    // Counted by the backend over every job: job 42 is an older job, with two applications not opened yet.
+    expect(await screen.findByText("2 applications not opened yet")).toBeInTheDocument();
     const latest = screen.getByRole("region", { name: "Latest applications" });
-    await waitFor(() => expect(within(latest).getAllByRole("link")[0]).toHaveTextContent(/^Margit/));
+    await waitFor(() => expect(within(latest).getAllByRole("link")[0]).toHaveTextContent(/Java Backend Developer, applied/));
+    expect(within(latest).getByText(/^Accountant, applied/)).toBeInTheDocument();
   });
 });

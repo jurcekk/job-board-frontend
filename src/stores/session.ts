@@ -1,41 +1,28 @@
-import { z } from "zod";
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
-import { ROLES, type Role } from "@/lib/api/schemas";
+import type { Account, Role } from "@/lib/api/schemas";
 
-/** What the backend puts in its login token (see JwtService): who, which kind of account, until when. */
-const claimsSchema = z.object({ sub: z.string(), role: z.enum(ROLES), exp: z.number() });
-
+/**
+ * Who is logged in, so pages can show the right menus at once. Not the login itself: that lives in httpOnly
+ * cookies this code can't read, and the backend checks it on every request. Changing this by hand only
+ * changes which menus you see.
+ */
 export interface Session {
-  token: string;
   accountId: number;
   role: Role;
-  /** Milliseconds, like Date.now(). */
-  expiresAt: number;
+  email: string;
 }
 
 interface SessionState {
   session: Session | null;
-  /** True after the hour-long login ran out, so the login page can explain why it's asking again. */
+  /** True after the login ended on its own, so the login page can explain why it's asking again. */
   expired: boolean;
-  /** False until the saved login has been read; nothing about the account may be decided before that. */
+  /** False until the saved session has been read; nothing about the account may be decided before that. */
   ready: boolean;
-  logIn: (token: string) => Session;
+  logIn: (account: Account) => Session;
+  /** Forgets the session here. The cookies are ended by the backend (POST /auth/logout). */
   logOut: () => void;
   expire: () => void;
-}
-
-/**
- * Reads the token's middle part. We can't check its signature here, and don't need to: the backend does
- * that on every request. Changing the role by hand only changes which menus you see.
- */
-export function readToken(token: string): Session {
-  const payload = token.split(".")[1] ?? "";
-  const json = new TextDecoder().decode(
-    Uint8Array.from(atob(payload.replace(/-/g, "+").replace(/_/g, "/")), (char) => char.charCodeAt(0)),
-  );
-  const claims = claimsSchema.parse(JSON.parse(json));
-  return { token, accountId: Number(claims.sub), role: claims.role, expiresAt: claims.exp * 1000 };
 }
 
 export const SESSION_KEY = "jobboard-session";
@@ -46,8 +33,8 @@ export const useSessionStore = create<SessionState>()(
       session: null,
       expired: false,
       ready: false,
-      logIn: (token) => {
-        const session = readToken(token);
+      logIn: (account) => {
+        const session = { accountId: account.id, role: account.role, email: account.email };
         set({ session, expired: false });
         return session;
       },
@@ -56,6 +43,9 @@ export const useSessionStore = create<SessionState>()(
     }),
     {
       name: SESSION_KEY,
+      // Earlier versions kept the token itself; those sessions are dropped, and their owners log in again once.
+      version: 2,
+      migrate: () => ({ session: null, expired: false }),
       storage: createJSONStorage(() => localStorage),
       partialize: ({ session, expired }) => ({ session, expired }),
       // Read in the browser by <Providers>, after the first render: the server can't know who's logged in,
@@ -65,20 +55,6 @@ export const useSessionStore = create<SessionState>()(
     },
   ),
 );
-
-/**
- * The token to send, or null. An expired one is dropped here, before sending: the backend answers it with
- * 401 even on public pages, where no token at all would have been fine.
- */
-export function currentToken(now: number = Date.now()): string | null {
-  const { session, expire } = useSessionStore.getState();
-  if (!session) return null;
-  if (session.expiresAt <= now) {
-    expire();
-    return null;
-  }
-  return session.token;
-}
 
 export type Visitor =
   | { status: "loading"; role: null; accountId: null }

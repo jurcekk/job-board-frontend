@@ -55,7 +55,7 @@ describe("ProblemNote", () => {
 describe("CompanyMark", () => {
   it("shows the logo from the backend, or the initials", () => {
     const { container, rerender } = render(<CompanyMark company={{ id: 6, name: "Northwind Software", logoUrl: "/api/v1/companies/6/logo" }} />);
-    expect(container.querySelector("img")).toHaveAttribute("src", "http://api.test/api/v1/companies/6/logo");
+    expect(container.querySelector("img")).toHaveAttribute("src", "/api/v1/companies/6/logo");
     rerender(<CompanyMark company={{ id: 6, name: "Northwind Software", logoUrl: null }} />);
     expect(container).toHaveTextContent("NS");
   });

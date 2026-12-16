@@ -1,36 +1,30 @@
 import { act, renderHook } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import { demoToken } from "@/lib/demo/http";
-import { currentToken, readToken, SESSION_KEY, useSessionStore, useVisitor } from "@/stores/session";
+import { SESSION_KEY, useSessionStore, useVisitor } from "@/stores/session";
 
-const company = { id: 3, email: "hr@x.eu", passwordHash: "", role: "COMPANY" as const, emailVerified: true, deletedAt: null };
+const company = { id: 3, email: "hr@x.eu", role: "COMPANY" as const, emailVerified: true };
 
 describe("session", () => {
-  it("reads who is logged in from the token", () => {
-    const now = new Date("2026-12-14T10:00:00Z");
-    expect(readToken(demoToken(company, now))).toMatchObject({
-      accountId: 3, role: "COMPANY", expiresAt: Date.parse("2026-12-14T11:00:00Z"),
-    });
-    expect(() => readToken("not-a-token")).toThrow();
-  });
-
-  it("remembers the login in localStorage, but never whether it has loaded", () => {
-    useSessionStore.getState().logIn(demoToken(company, new Date()));
+  it("remembers who is logged in, never a token, and never whether it has loaded", () => {
+    useSessionStore.getState().logIn(company);
     const saved = JSON.parse(localStorage.getItem(SESSION_KEY)!);
-    expect(saved.state.session.accountId).toBe(3);
+    expect(saved.state.session).toEqual({ accountId: 3, role: "COMPANY", email: "hr@x.eu" });
+    expect(JSON.stringify(saved)).not.toMatch(/token/i);
     expect(saved.state).not.toHaveProperty("ready");
   });
 
-  it("gives out the token only while it is valid", () => {
-    const session = useSessionStore.getState().logIn(demoToken(company, new Date()));
-    expect(currentToken()).toBe(session.token);
-    expect(currentToken(session.expiresAt + 1)).toBeNull();
-    expect(useSessionStore.getState().expired).toBe(true);
+  it("drops a session saved by an older version, which held the token itself", async () => {
+    localStorage.setItem(SESSION_KEY, JSON.stringify({ state: { session: { token: "a.b.c", accountId: 3 } }, version: 0 }));
+    await useSessionStore.persist.rehydrate();
+    expect(useSessionStore.getState().session).toBeNull();
   });
 
   it("only marks a session as expired when there was one", () => {
     useSessionStore.getState().expire();
     expect(useSessionStore.getState().expired).toBe(false);
+    useSessionStore.getState().logIn(company);
+    useSessionStore.getState().expire();
+    expect(useSessionStore.getState()).toMatchObject({ session: null, expired: true });
   });
 
   it("tells pages who is looking", () => {
@@ -41,7 +35,7 @@ describe("session", () => {
     act(() => useSessionStore.setState({ ready: true }));
     expect(result.current).toEqual({ status: "guest", role: null, accountId: null });
 
-    act(() => void useSessionStore.getState().logIn(demoToken(company, new Date())));
+    act(() => void useSessionStore.getState().logIn(company));
     expect(result.current).toEqual({ status: "in", role: "COMPANY", accountId: 3 });
 
     act(() => useSessionStore.getState().logOut());

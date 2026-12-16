@@ -16,7 +16,7 @@ import { COMPANY_SIZE_LABELS } from "@/lib/labels";
 
 export function CompanyPage({ id }: { id: number }) {
   const { data: company, error, isPending, refetch } = useCompany(id);
-  usePageTitle(company?.name);
+  usePageTitle(company && `Jobs at ${company.name}`);
 
   if (error || !Number.isInteger(id)) {
     return (

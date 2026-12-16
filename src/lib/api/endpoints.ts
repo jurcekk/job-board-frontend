@@ -21,6 +21,7 @@ import {
   applicationDetailsSchema,
   companyPageSchema,
   companyProfileSchema,
+  hiringCompanySchema,
   educationSchema,
   experienceSchema,
   fileInfoSchema,
@@ -29,6 +30,7 @@ import {
   loginResponseSchema,
   myApplicationSchema,
   myInvitationSchema,
+  ownJobSchema,
   pageOf,
   referenceItemSchema,
   savedJobSchema,
@@ -42,6 +44,14 @@ import {
   type SalaryPeriod,
   type WorkMode,
 } from "@/lib/api/schemas";
+
+export interface CompanySearch {
+  /** Part of the name. */
+  q?: string;
+  page?: number;
+  /** At most 50. */
+  size?: number;
+}
 
 export interface JobSearch {
   q?: string;
@@ -82,16 +92,27 @@ export const api = {
   // ---- Anyone ---------------------------------------------------------------------------------------
   searchJobs: (search: JobSearch, signal?: AbortSignal) =>
     apiFetch("/jobs", { query: { ...search }, schema: pageOf(jobSummarySchema), signal }),
-  job: (id: number) => apiFetch(`/jobs/${id}`, { schema: jobSchema }),
-  company: (id: number) => apiFetch(`/companies/${id}`, { schema: companyPageSchema }),
-  companyJobs: (id: number) => apiFetch(`/companies/${id}/jobs`, { schema: z.array(jobSummarySchema) }),
+  job: (id: number, signal?: AbortSignal) => apiFetch(`/jobs/${id}`, { schema: jobSchema, signal }),
+  company: (id: number, signal?: AbortSignal) => apiFetch(`/companies/${id}`, { schema: companyPageSchema, signal }),
+  companyJobs: (id: number, signal?: AbortSignal) =>
+    apiFetch(`/companies/${id}/jobs`, { schema: z.array(jobSummarySchema), signal }),
+  /** Companies with open jobs, most open jobs first. */
+  hiringCompanies: (search: CompanySearch, signal?: AbortSignal) =>
+    apiFetch("/companies", { query: { ...search }, schema: pageOf(hiringCompanySchema), signal }),
   categories: () => apiFetch("/categories", { schema: z.array(referenceItemSchema) }),
   industries: () => apiFetch("/industries", { schema: z.array(referenceItemSchema) }),
   skills: (q: string, signal?: AbortSignal) =>
     apiFetch("/skills", { query: { q }, schema: z.array(referenceItemSchema), signal }),
 
   // ---- Accounts -------------------------------------------------------------------------------------
-  login: (body: LoginRequest) => apiFetch("/auth/login", { method: "POST", body, schema: loginResponseSchema }),
+  /** Logs in (the backend sets the login cookies) and returns who that is. */
+  login: async (body: LoginRequest) => {
+    await apiFetch("/auth/login", { method: "POST", body, schema: loginResponseSchema });
+    return apiFetch("/account", { schema: accountSchema });
+  },
+  /** Ends the login on the backend and deletes its cookies. */
+  logout: () => apiFetch("/auth/logout", { method: "POST", keepalive: true }),
+  account: () => apiFetch("/account", { schema: accountSchema }),
   registerUser: (body: RegisterUserRequest) =>
     apiFetch("/auth/register/user", { method: "POST", body, schema: accountSchema }),
   registerCompany: (body: RegisterCompanyRequest) =>
@@ -141,7 +162,7 @@ export const api = {
   uploadLogo: (file: File) =>
     apiFetch("/companies/me/logo", { method: "PUT", body: upload(file), schema: fileInfoSchema }),
   deleteLogo: () => apiFetch("/companies/me/logo", { method: "DELETE" }),
-  myJobs: () => apiFetch("/companies/me/jobs", { schema: z.array(jobSummarySchema) }),
+  myJobs: () => apiFetch("/companies/me/jobs", { schema: z.array(ownJobSchema) }),
   createJob: (body: JobRequest) => apiFetch("/jobs", { method: "POST", body, schema: jobSchema }),
   updateJob: (id: number, body: JobRequest) => apiFetch(`/jobs/${id}`, { method: "PUT", body, schema: jobSchema }),
   publishJob: (id: number) => apiFetch(`/jobs/${id}/publish`, { method: "POST", schema: jobSchema }),

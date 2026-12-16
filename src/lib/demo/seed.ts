@@ -10,7 +10,7 @@ import { addDays, marketDay } from "@/lib/dates";
 import type { ApplicationRow, CompanyRow, DemoDb, FileRow, InvitationRow, JobRow, UserRow } from "@/lib/demo/types";
 
 /** Raise this when the shape of the data changes: browsers then start over with fresh sample data. */
-export const DEMO_VERSION = 1;
+export const DEMO_VERSION = 2;
 import { DEMO_COMPANY, DEMO_PASSWORD, DEMO_SEEKER } from "@/lib/demo/accounts";
 
 export { DEMO_COMPANY, DEMO_PASSWORD, DEMO_SEEKER };
@@ -410,7 +410,7 @@ export function createSeed(now: Date = new Date()): DemoDb {
 
   return {
     version: DEMO_VERSION, seededOn: day, nextId, accounts, users, companies, jobs, applications, savedJobs,
-    invitations, files, emails: [], categories: items(CATEGORIES), industries: items(INDUSTRIES),
+    invitations, files, emails: [], sessions: [], categories: items(CATEGORIES), industries: items(INDUSTRIES),
     skills: items(skillNames),
   };
 }

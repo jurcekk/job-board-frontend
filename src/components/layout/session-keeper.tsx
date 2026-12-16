@@ -2,15 +2,15 @@
 
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect } from "react";
+import { api } from "@/lib/api/endpoints";
 import { SESSION_KEY, useSessionStore } from "@/stores/session";
 
-/** setTimeout can't wait longer than this; a login lasts an hour, so it only matters for odd clocks. */
-const MAX_TIMEOUT_MS = 2 ** 31 - 1;
-
-/** Reads the saved login, ends it on time, and keeps open tabs and loaded data in step with it. */
+/**
+ * Reads the saved session, checks once that its login still works, and keeps open tabs and loaded data in step
+ * with it. Renewing the login while pages are used happens in apiFetch.
+ */
 export function SessionKeeper() {
   const queryClient = useQueryClient();
-  const expiresAt = useSessionStore((state) => state.session?.expiresAt);
 
   useEffect(() => {
     void useSessionStore.persist.rehydrate();
@@ -22,12 +22,19 @@ export function SessionKeeper() {
     return () => window.removeEventListener("storage", onStorage);
   }, []);
 
+  const accountId = useSessionStore((state) => (state.ready ? state.session?.accountId : undefined));
   useEffect(() => {
-    if (!expiresAt) return;
-    const wait = Math.min(Math.max(expiresAt - Date.now(), 0), MAX_TIMEOUT_MS);
-    const timer = setTimeout(() => useSessionStore.getState().expire(), wait);
-    return () => clearTimeout(timer);
-  }, [expiresAt]);
+    if (accountId === undefined) return;
+    // The login may have ended while the site was closed: after 30 days away, or a password change elsewhere.
+    // A 401 here (after trying to renew) ends the session in apiFetch.
+    api.account().then(
+      (account) => {
+        const { session, logIn } = useSessionStore.getState();
+        if (session && (session.accountId !== account.id || session.role !== account.role)) logIn(account);
+      },
+      () => {}, // offline, or already handled
+    );
+  }, [accountId]);
 
   useEffect(
     () =>

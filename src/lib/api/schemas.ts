@@ -102,6 +102,18 @@ export const companyPageSchema = z.object({
 });
 export type CompanyPage = z.infer<typeof companyPageSchema>;
 
+/** A company in the list of companies that are hiring: those with at least one open job. */
+export const hiringCompanySchema = z.object({
+  id,
+  name: z.string(),
+  logoUrl: z.string().nullable(),
+  industry: referenceItemSchema.nullable(),
+  city: z.string().nullable(),
+  country: z.string().nullable(),
+  openJobs: z.number().int(),
+});
+export type HiringCompany = z.infer<typeof hiringCompanySchema>;
+
 /** The company's own profile: its public page plus the login email. */
 export const companyProfileSchema = companyPageSchema.extend({ email: z.string() });
 export type CompanyProfile = z.infer<typeof companyProfileSchema>;
@@ -141,6 +153,13 @@ export const jobSchema = jobSummarySchema.extend({
   updatedAt: instant,
 });
 export type Job = z.infer<typeof jobSchema>;
+
+/** One of the company's own jobs, with how many people applied (withdrawn ones not counted) and how many are new. */
+export const ownJobSchema = jobSummarySchema.extend({
+  applicantCount: z.number().int(),
+  newApplicantCount: z.number().int(),
+});
+export type OwnJob = z.infer<typeof ownJobSchema>;
 
 /** A job inside an application or invitation. A deleted job keeps only its company: removed = true. */
 export const jobReferenceSchema = z.object({

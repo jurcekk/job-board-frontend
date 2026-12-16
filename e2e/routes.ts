@@ -19,6 +19,10 @@ export const ROUTES: RouteCase[] = [
   // In the demo data, job 42 is an open job of company 1.
   { path: "/jobs/[id]", url: "/jobs/42", ready: "About the job" },
   { path: "/companies/[id]", url: "/companies/1", ready: /^Open jobs \(\d+\)$/ },
+  { path: "/companies", url: "/companies", ready: /^\d+ companies$/ },
+  { path: "/privacy", url: "/privacy", ready: "Cookies and storage in your browser" },
+  { path: "/terms", url: "/terms", ready: "Reporting illegal content" },
+  { path: "/imprint", url: "/imprint", ready: "Online dispute resolution" },
   { path: "/login", url: "/login", ready: "Forgot your password?" },
   { path: "/register", url: "/register", ready: "Which account do you need?" },
   { path: "/check-email", url: "/check-email?email=eva%40example.com", ready: "Check your email" },

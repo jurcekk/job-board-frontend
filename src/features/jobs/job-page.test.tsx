@@ -22,7 +22,7 @@ describe("JobPage", () => {
     expect(screen.getByRole("link", { name: summary.company.name })).toHaveAttribute("href", `/companies/${summary.company.id}`);
     expect(screen.getByText("Applications close")).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "About the job" })).toBeInTheDocument();
-    await waitFor(() => expect(document.title).toBe(`${summary.title} | Job Board`));
+    await waitFor(() => expect(document.title).toBe(`${summary.title} at ${summary.company.name} | Job Board`));
   });
 
   it("says a missing job isn't available", async () => {

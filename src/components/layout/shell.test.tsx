@@ -1,13 +1,12 @@
 import { act, screen, waitFor, within } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 import { BottomNav } from "@/components/layout/bottom-nav";
 import { DemoBanner } from "@/components/layout/demo-banner";
 import { Footer } from "@/components/layout/footer";
 import { Header } from "@/components/layout/header";
 import { SessionKeeper } from "@/components/layout/session-keeper";
 import { ThemeMenu } from "@/components/layout/theme-menu";
-import { demoToken } from "@/lib/demo/http";
-import { loadDemo, saveDemo } from "@/lib/demo/store";
+import { loadDemo, saveCookies, saveDemo } from "@/lib/demo/store";
 import { SESSION_KEY, useSessionStore } from "@/stores/session";
 import { at, navigation } from "@/test/navigation";
 import { logInAs, renderWithApp } from "@/test/render";
@@ -120,28 +119,31 @@ describe("Footer", () => {
   it("offers settings instead of signing up to someone logged in", async () => {
     await logInAs("seeker");
     renderWithApp(<Footer />);
-    expect(screen.getAllByRole("link").map((link) => link.textContent)).toEqual(["Find jobs", "Settings"]);
+    expect(screen.getAllByRole("link").map((link) => link.textContent)).toEqual(["Find jobs", "Companies", "Settings", "Privacy", "Terms", "Imprint"]);
   });
 });
 
 describe("SessionKeeper", () => {
-  const account = { id: 5, email: "a@b.eu", passwordHash: "", role: "USER" as const, emailVerified: true, deletedAt: null };
+  it("keeps a session whose login still works", async () => {
+    const session = await logInAs("seeker");
+    useSessionStore.setState({ ready: false });
+    renderWithApp(<SessionKeeper />);
+    await waitFor(() => expect(useSessionStore.getState().ready).toBe(true));
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(useSessionStore.getState().session).toEqual(session);
+  });
 
-  it("ends the login when its hour is up", () => {
-    vi.useFakeTimers();
-    try {
-      useSessionStore.getState().logIn(demoToken(account, new Date()));
-      renderWithApp(<SessionKeeper />);
-      act(() => vi.advanceTimersByTime(60 * 60 * 1000 + 10));
-      expect(useSessionStore.getState()).toMatchObject({ session: null, expired: true });
-    } finally {
-      vi.useRealTimers();
-    }
+  it("ends a saved session whose login ended while the site was closed", async () => {
+    await logInAs("seeker");
+    saveCookies({ access: null, refresh: null }); // e.g. 30 days away: the browser dropped the cookies
+    useSessionStore.setState({ ready: false });
+    renderWithApp(<SessionKeeper />);
+    await waitFor(() => expect(useSessionStore.getState()).toMatchObject({ session: null, expired: true }));
   });
 
   it("follows a login or logout in another tab", async () => {
     renderWithApp(<SessionKeeper />);
-    const other = { state: { session: { token: demoToken(account, new Date()), accountId: 5, role: "USER", expiresAt: Date.now() + 3e6 } }, version: 0 };
+    const other = { state: { session: { accountId: 5, role: "USER", email: "a@b.eu" }, expired: false }, version: 2 };
     localStorage.setItem(SESSION_KEY, JSON.stringify(other));
     act(() => window.dispatchEvent(new StorageEvent("storage", { key: SESSION_KEY })));
     await waitFor(() => expect(useSessionStore.getState().session?.accountId).toBe(5));

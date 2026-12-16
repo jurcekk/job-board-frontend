@@ -14,12 +14,12 @@ import { ProblemNote } from "@/components/shared/problem-note";
 import { Segmented } from "@/components/shared/segmented";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { COUNTED_JOBS, isLive, publishBlockers, useApplicantCounts, useCloseJob, useDeleteJob, useMyJobs, usePublishJob } from "@/features/company/queries";
+import { isLive, publishBlockers, useCloseJob, useDeleteJob, useMyJobs, usePublishJob } from "@/features/company/queries";
 import { JobFacts } from "@/features/jobs/job-facts";
 import { useMyCompany } from "@/features/me/queries";
 import { usePageTitle } from "@/hooks/use-page-title";
 import { errorMessage } from "@/lib/api/errors";
-import type { JobSummary } from "@/lib/api/schemas";
+import type { JobSummary, OwnJob } from "@/lib/api/schemas";
 import { closesIn, formatDay, today } from "@/lib/dates";
 import { formatPeriodOfPay, formatSalaryRange, plural } from "@/lib/format";
 
@@ -42,7 +42,6 @@ const STATE_BADGES: Record<State, { label: string; variant: "success" | "seconda
 export function MyJobsPage() {
   const jobs = useMyJobs();
   const company = useMyCompany();
-  const counts = useApplicantCounts(jobs.data);
   const [show, setShow] = useState<Show>("all");
   usePageTitle("Our jobs");
 
@@ -107,13 +106,12 @@ export function MyJobsPage() {
               <AnimatePresence initial={false}>
                 {shown.map(([job, state]) => (
                   <motion.li key={job.id} layout initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, scale: 0.97 }}>
-                    <JobRow job={job} state={state} count={counts.get(job.id)} canPublish={blockers.length === 0} />
+                    <JobRow job={job} state={state} canPublish={blockers.length === 0} />
                   </motion.li>
                 ))}
               </AnimatePresence>
             </ul>
           )}
-          <p className="mt-6 text-sm text-muted-foreground">Applicant numbers are shown for your {COUNTED_JOBS} newest open jobs.</p>
         </>
       )}
     </Page>
@@ -124,7 +122,7 @@ function Page({ children }: { children: React.ReactNode }) {
   return <div className="page-x max-w-5xl py-8 lg:py-12">{children}</div>;
 }
 
-function JobRow({ job, state, count, canPublish }: { job: JobSummary; state: State; count?: { all: number; fresh: number }; canPublish: boolean }) {
+function JobRow({ job, state, canPublish }: { job: OwnJob; state: State; canPublish: boolean }) {
   const publish = usePublishJob();
   const close = useCloseJob();
   const remove = useDeleteJob();
@@ -157,11 +155,11 @@ function JobRow({ job, state, count, canPublish }: { job: JobSummary; state: Sta
         {state === "closed" && (pastLastDay ? "Job seekers can't see it. To open it again, change the last day to apply." : "Job seekers can't see it. You can open it again.")}
         {state === "draft" && pastLastDay && " Choose a new last day to apply before publishing."}
       </p>
-      {count && (
+      {state !== "draft" && (
         <p className="mt-2 flex items-center gap-2 font-semibold">
           <Users className="size-5 text-primary" aria-hidden="true" />
-          {plural(count.all, "applicant")}
-          {count.fresh > 0 && <Badge variant="marigold">{count.fresh} new</Badge>}
+          {plural(job.applicantCount, "applicant")}
+          {job.newApplicantCount > 0 && <Badge variant="marigold">{job.newApplicantCount} new</Badge>}
         </p>
       )}
 

@@ -5,11 +5,13 @@ import type {
   Education,
   Experience,
   FileInfo,
+  HiringCompany,
   Job,
   JobReference,
   JobSummary,
   MyApplication,
   MyInvitation,
+  OwnJob,
   Page,
   SentInvitation,
   TalentProfile,
@@ -56,6 +58,25 @@ export function jobSummary(db: DemoDb, job: JobRow): JobSummary {
     id, title, workMode, employmentType, experienceLevel, salary, city, country, status, expirationDate, publishedAt,
     company: companySummary(db, companyOf(db, job.companyId)),
     category: db.categories.find((category) => category.id === job.categoryId)!,
+  };
+}
+
+/** A company's own job, with its applicants counted like the backend does: withdrawn ones don't count. */
+export function ownJob(db: DemoDb, job: JobRow): OwnJob {
+  const applications = db.applications.filter((row) => row.jobId === job.id && row.status !== "WITHDRAWN");
+  return {
+    ...jobSummary(db, job),
+    applicantCount: applications.length,
+    newApplicantCount: applications.filter((row) => row.status === "APPLIED").length,
+  };
+}
+
+export function hiringCompany(db: DemoDb, company: CompanyRow, openJobs: number): HiringCompany {
+  const { city, country } = company;
+  return {
+    ...companySummary(db, company),
+    industry: db.industries.find(({ id }) => id === company.industryId) ?? null,
+    city, country, openJobs,
   };
 }
 

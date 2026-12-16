@@ -1,5 +1,5 @@
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
-import { api, type JobSearch } from "@/lib/api/endpoints";
+import { api, type CompanySearch, type JobSearch } from "@/lib/api/endpoints";
 
 export const jobKeys = {
   search: (search: JobSearch) => ["jobs", "search", search] as const,
@@ -8,6 +8,7 @@ export const jobKeys = {
   industries: ["industries"] as const,
   skills: (q: string) => ["skills", q] as const,
   company: (id: number) => ["companies", id] as const,
+  hiringCompanies: (search: CompanySearch) => ["companies", "hiring", search] as const,
   companyJobs: (id: number) => ["companies", id, "jobs"] as const,
 };
 
@@ -41,6 +42,15 @@ export function useSkillSuggestions(q: string) {
     queryFn: ({ signal }) => api.skills(prefix, signal),
     enabled: prefix.length > 0,
     staleTime: 5 * 60_000,
+    placeholderData: keepPreviousData,
+  });
+}
+
+/** Companies with open jobs (see api.hiringCompanies). */
+export function useHiringCompanies(search: CompanySearch) {
+  return useQuery({
+    queryKey: jobKeys.hiringCompanies(search),
+    queryFn: ({ signal }) => api.hiringCompanies(search, signal),
     placeholderData: keepPreviousData,
   });
 }

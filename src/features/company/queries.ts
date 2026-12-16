@@ -5,7 +5,7 @@ import { jobKeys } from "@/features/jobs/queries";
 import { meKeys } from "@/features/me/queries";
 import { api } from "@/lib/api/endpoints";
 import type { CompanyProfileRequest, Decision, JobRequest } from "@/lib/api/requests";
-import type { CompanyProfile, Job, JobSummary } from "@/lib/api/schemas";
+import type { CompanyProfile, Job, JobSummary, OwnJob } from "@/lib/api/schemas";
 import { today } from "@/lib/dates";
 import { useVisitor } from "@/stores/session";
 
@@ -102,28 +102,26 @@ export function isLive(job: Pick<JobSummary, "status" | "expirationDate">, day =
   return job.status === "PUBLISHED" && job.expirationDate >= day;
 }
 
-/** The backend has no applicant counts, so they're loaded for the newest live jobs only. */
-export const COUNTED_JOBS = 5;
+/** The company's home lists the latest applications from this many jobs. */
+export const LISTED_JOBS = 5;
 
-/** The applicants of the newest live jobs (see COUNTED_JOBS); `applicants` is undefined while loading. */
-export function useNewestJobsApplicants(jobs: JobSummary[] | undefined) {
-  const counted = (jobs ?? [])
-    .filter((job) => isLive(job))
-    .sort((a, b) => (b.publishedAt ?? "").localeCompare(a.publishedAt ?? ""))
-    .slice(0, COUNTED_JOBS);
+/**
+ * The applicants of the jobs most likely to have the latest applications: those with unopened ones first,
+ * then the most recently published (at most LISTED_JOBS). `applicants` is undefined while loading.
+ */
+export function useLatestJobsApplicants(jobs: OwnJob[] | undefined) {
+  const listed = (jobs ?? [])
+    .filter((job) => job.applicantCount > 0)
+    .sort(
+      (a, b) =>
+        Number(b.newApplicantCount > 0) - Number(a.newApplicantCount > 0) ||
+        (b.publishedAt ?? "").localeCompare(a.publishedAt ?? ""),
+    )
+    .slice(0, LISTED_JOBS);
   const results = useQueries({
-    queries: counted.map((job) => ({ queryKey: meKeys.applicants(job.id), queryFn: () => api.applicants(job.id) })),
+    queries: listed.map((job) => ({ queryKey: meKeys.applicants(job.id), queryFn: () => api.applicants(job.id) })),
   });
-  return counted.map((job, index) => ({ job, applicants: results[index]?.data }));
-}
-
-export function useApplicantCounts(jobs: JobSummary[] | undefined) {
-  const rows = useNewestJobsApplicants(jobs);
-  return new Map(
-    rows.flatMap(({ job, applicants }) =>
-      applicants ? [[job.id, { all: applicants.length, fresh: applicants.filter((row) => row.status === "APPLIED").length }] as const] : [],
-    ),
-  );
+  return listed.map((job, index) => ({ job, applicants: results[index]?.data }));
 }
 
 export function useSentInvitations() {

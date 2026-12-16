@@ -12,10 +12,11 @@ import { JobDetails } from "@/features/jobs/job-details";
 import { useJob } from "@/features/jobs/queries";
 import { usePageTitle } from "@/hooks/use-page-title";
 import { hasStatus } from "@/lib/api/errors";
+import { jobTitle } from "@/lib/seo";
 
 export function JobPage({ id }: { id: number }) {
   const { data: job, error, isPending, refetch } = useJob(id);
-  usePageTitle(job?.title);
+  usePageTitle(job && jobTitle(job));
 
   return (
     <div className="page-x max-w-4xl py-6 lg:py-10">

@@ -9,7 +9,7 @@ export default defineConfig({
     setupFiles: ["./src/test/setup.ts"],
     include: ["src/**/*.test.{ts,tsx}"],
     exclude: ["src/**/*.contract.test.ts", "node_modules/**"],
-    env: { NEXT_PUBLIC_API_URL: "http://api.test", NEXT_PUBLIC_API_MODE: "demo", TZ: "Europe/Brussels" },
+    env: { NEXT_PUBLIC_API_MODE: "demo", TZ: "Europe/Brussels" },
     coverage: {
       provider: "v8",
       include: ["src/**/*.{ts,tsx}"],

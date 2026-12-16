@@ -28,9 +28,31 @@ export interface DemoDb {
   invitations: InvitationRow[];
   files: FileRow[];
   emails: DemoEmail[];
+  /** Logins, like the backend's login_sessions table. */
+  sessions: DemoSession[];
   categories: ReferenceItem[];
   industries: ReferenceItem[];
   skills: ReferenceItem[];
+}
+
+/** One login. The access token lasts 15 minutes; the refresh token renews it, once each. */
+export interface DemoSession {
+  id: number;
+  accountId: number;
+  access: string;
+  accessExpiresAt: string;
+  refresh: string;
+  previousRefresh: string | null;
+  endedAt: string | null;
+}
+
+/**
+ * The browser's login cookies. The real ones are httpOnly, so the app never reads them; the demo keeps them
+ * apart from the app's own storage, and only the demo "backend" (server.ts) touches them.
+ */
+export interface DemoCookies {
+  access: string | null;
+  refresh: string | null;
 }
 
 export interface AccountRow {

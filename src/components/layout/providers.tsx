@@ -30,9 +30,10 @@ function getQueryClient(): QueryClient {
   return (browserQueryClient ??= createQueryClient());
 }
 
-export function Providers({ children }: { children: ReactNode }) {
+/** @param nonce lets the theme's small inline script run under the Content-Security-Policy */
+export function Providers({ children, nonce }: { children: ReactNode; nonce?: string }) {
   return (
-    <ThemeProvider attribute="class" defaultTheme="system" enableSystem disableTransitionOnChange>
+    <ThemeProvider attribute="class" defaultTheme="system" enableSystem disableTransitionOnChange nonce={nonce}>
       {/* "user": whoever asked their device for less motion gets fades instead of movement. */}
       <MotionConfig reducedMotion="user" transition={{ duration: 0.25, ease: "easeOut" }}>
         <QueryClientProvider client={getQueryClient()}>

@@ -24,7 +24,15 @@ import type { Role, SalaryPeriod } from "@/lib/api/schemas";
 import { isCountryCode } from "@/lib/countries";
 import { addDays, marketDay } from "@/lib/dates";
 import { CV, downloadResponse, LOGO, storeFile } from "@/lib/demo/files";
-import { DemoProblem, demoToken, parseBody, TOKEN_LIFETIME_SECONDS, type Context, type Route } from "@/lib/demo/http";
+import {
+  ACCESS_LIFETIME_SECONDS,
+  DemoProblem,
+  parseBody,
+  renewSession,
+  startSession,
+  type Context,
+  type Route,
+} from "@/lib/demo/http";
 import { demoHash } from "@/lib/demo/seed";
 import type { AccountRow, ApplicationRow, DemoDb, DemoEmail, JobRow, UserRow } from "@/lib/demo/types";
 import * as view from "@/lib/demo/views";
@@ -191,6 +199,25 @@ function getCompany({ db, params }: Context) {
 const publicRoutes: Route[] = [
   ["GET", "/jobs", "public", searchJobs],
   ["GET", "/jobs/{id}", "public", getJob],
+  ["GET", "/companies", "public", ({ db, query, now }) => {
+    const q = query.get("q")?.trim().toLowerCase() ?? "";
+    const size = Number(query.get("size") ?? 20);
+    if (q.length > 100 || !Number.isInteger(size) || size < 1 || size > 50) {
+      throw new DemoProblem(400, "One or more fields are invalid.", [
+        q.length > 100 ? { field: "q", message: "size must be between 0 and 100" } : { field: "size", message: "must be between 1 and 50" },
+      ]);
+    }
+    // Like the backend: companies with open jobs, most open jobs first, then by name.
+    const hiring = db.companies
+      .filter((company) => !company.deletedAt && company.name.toLowerCase().includes(q))
+      .map((company) => ({
+        company,
+        openJobs: db.jobs.filter((job) => job.companyId === company.accountId && isPublic(job, now)).length,
+      }))
+      .filter(({ openJobs }) => openJobs > 0)
+      .sort((a, b) => b.openJobs - a.openJobs || a.company.name.localeCompare(b.company.name));
+    return view.pageOf(hiring, query, ({ company, openJobs }) => view.hiringCompany(db, company, openJobs));
+  }],
   ["GET", "/companies/{id}", "public", (context) => {
     const { email: _email, ...page } = view.companyProfile(context.db, getCompany(context));
     return page;
@@ -236,7 +263,7 @@ const accountRoutes: Route[] = [
     });
     return accountView(account);
   }],
-  ["POST", "/auth/login", "public", ({ db, body, now }) => {
+  ["POST", "/auth/login", "public", ({ db, body, now, cookies }) => {
     const { email, password } = parseBody(loginRequest, body);
     const account = db.accounts.find((row) => row.email === email.toLowerCase() && !row.deletedAt);
     if (!account || account.passwordHash !== demoHash(password)) {
@@ -245,7 +272,27 @@ const accountRoutes: Route[] = [
     if (!account.emailVerified) {
       throw new DemoProblem(403, "Verify your email address before logging in. If the link has expired, ask for a new one.");
     }
-    return { accessToken: demoToken(account, now), tokenType: "Bearer", expiresIn: TOKEN_LIFETIME_SECONDS };
+    const session = startSession(db, account, now, cookies);
+    return { accessToken: session.access, tokenType: "Bearer", expiresIn: ACCESS_LIFETIME_SECONDS };
+  }],
+  ["POST", "/auth/refresh", "public", ({ db, now, cookies }) => {
+    const current = cookies.refresh ? db.sessions.find((row) => row.refresh === cookies.refresh) : undefined;
+    const account = db.accounts.find((row) => row.id === current?.accountId && !row.deletedAt);
+    if (!current || !account || current.endedAt) {
+      // An old refresh token again: someone may have a copy, so that login ends for everyone.
+      const copied = cookies.refresh ? db.sessions.find((row) => row.previousRefresh === cookies.refresh) : undefined;
+      if (copied) copied.endedAt ??= now.toISOString();
+      Object.assign(cookies, { access: null, refresh: null });
+      // Answered rather than thrown, so the ended login is saved (the backend's noRollbackFor).
+      const detail = "Your login has ended. Log in again.";
+      return Response.json({ title: "Unauthorized", status: 401, detail }, { status: 401 });
+    }
+    renewSession(current, now, cookies);
+  }],
+  ["POST", "/auth/logout", "public", ({ db, now, cookies }) => {
+    const session = db.sessions.find((row) => cookies.refresh && (row.refresh === cookies.refresh || row.previousRefresh === cookies.refresh));
+    if (session) session.endedAt ??= now.toISOString();
+    Object.assign(cookies, { access: null, refresh: null });
   }],
   ["POST", "/auth/verify-email", "public", (context) => {
     useEmailLink(context, parseBody(tokenRequest, context.body).token, "EMAIL_VERIFICATION").emailVerified = true;
@@ -267,21 +314,33 @@ const accountRoutes: Route[] = [
     const account = useEmailLink(context, token, "PASSWORD_RESET");
     account.passwordHash = demoHash(newPassword);
     account.emailVerified = true;
+    endSessions(context, account.id);
   }],
+  ["GET", "/account", "login", (context) => accountView(caller(context))],
   ["PUT", "/account/password", "login", (context) => {
     const { currentPassword, newPassword } = parseBody(changePasswordRequest, context.body);
     const account = caller(context);
     if (account.passwordHash !== demoHash(currentPassword)) throw new DemoProblem(400, "The current password is wrong.");
     account.passwordHash = demoHash(newPassword);
+    endSessions(context, account.id, context.session?.id); // other devices log in again, this one stays
   }],
   ["DELETE", "/account", "login", (context) => {
     const { password } = parseBody(deleteAccountRequest, context.body);
     const account = caller(context);
     if (account.passwordHash !== demoHash(password)) throw new DemoProblem(400, "The password is wrong.");
+    endSessions(context, account.id);
     if (account.role === "USER") eraseUser(context.db, account.id);
     else closeCompany(context, account);
+    Object.assign(context.cookies, { access: null, refresh: null });
   }],
 ];
+
+/** Ends an account's logins, except the one to keep. */
+function endSessions({ db, now }: Context, accountId: number, keepId?: number) {
+  for (const session of db.sessions) {
+    if (session.accountId === accountId && session.id !== keepId) session.endedAt ??= now.toISOString();
+  }
+}
 
 /** Job seekers are erased completely. */
 function eraseUser(db: DemoDb, id: number) {
@@ -469,7 +528,7 @@ const companyRoutes: Route[] = [
     context.db.jobs
       .filter((job) => job.companyId === caller(context).id && !job.deletedAt)
       .sort((a, b) => b.createdAt.localeCompare(a.createdAt) || b.id - a.id)
-      .map((job) => view.jobSummary(context.db, job))],
+      .map((job) => view.ownJob(context.db, job))],
   ["POST", "/jobs", "COMPANY", (context) => {
     const { db, now } = context;
     const details = jobDetails(db, parseBody(jobRequest, context.body));

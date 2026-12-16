@@ -3,29 +3,31 @@ import { z } from "zod";
 import { apiDownload, apiFetch, filenameFrom, queryString } from "@/lib/api/client";
 import { ApiError } from "@/lib/api/errors";
 import { useSessionStore } from "@/stores/session";
-import { demoToken } from "@/lib/demo/http";
 
 // These tests are about talking to the real backend, so demo mode is switched off for them.
 vi.mock("@/lib/config", async (original) => ({ ...(await original<object>()), IS_DEMO: false }));
 
 const fetchMock = vi.fn<typeof fetch>();
 
-function logIn(expiresInSeconds = 3600) {
-  const now = new Date(Date.now() - (3600 - expiresInSeconds) * 1000);
-  const token = demoToken({ id: 7, email: "a@b.si", passwordHash: "", role: "USER", emailVerified: true, deletedAt: null }, now);
-  useSessionStore.getState().logIn(token);
-  return token;
+function logIn() {
+  useSessionStore.getState().logIn({ id: 7, email: "a@b.si", role: "USER", emailVerified: true });
 }
+
+const problem = (status: number, detail: string, extra: object = {}) =>
+  Response.json({ status, detail, ...extra }, { status });
 
 beforeEach(() => {
   fetchMock.mockReset();
   vi.stubGlobal("fetch", fetchMock);
 });
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => {
+  vi.unstubAllGlobals();
+  document.cookie = "XSRF-TOKEN=; max-age=0";
+});
 
 describe("apiFetch", () => {
-  it("sends the token, JSON and query, and checks the answer", async () => {
-    const token = logIn();
+  it("sends JSON, the query and the CSRF header to this site's /api, and checks the answer", async () => {
+    document.cookie = "XSRF-TOKEN=abc%3D";
     fetchMock.mockResolvedValue(Response.json({ id: 1, name: "Java" }));
 
     const result = await apiFetch("/things", {
@@ -35,9 +37,10 @@ describe("apiFetch", () => {
 
     expect(result).toEqual({ id: 1, name: "Java" });
     const [url, init] = fetchMock.mock.calls[0];
-    expect(url).toBe("http://api.test/api/v1/things?q=ja&skills=A&skills=B");
+    expect(url).toBe("/api/v1/things?q=ja&skills=A&skills=B");
     const headers = new Headers(init?.headers);
-    expect(headers.get("Authorization")).toBe(`Bearer ${token}`);
+    expect(headers.has("Authorization")).toBe(false); // the login is in httpOnly cookies the browser adds
+    expect(headers.get("X-XSRF-TOKEN")).toBe("abc=");
     expect(headers.get("Content-Type")).toBe("application/json");
     expect(init?.body).toBe('{"a":1}');
   });
@@ -51,19 +54,58 @@ describe("apiFetch", () => {
     expect(new Headers(init?.headers).has("Content-Type")).toBe(false);
   });
 
-  it("drops an expired login before sending, so public pages still work", async () => {
-    logIn(-10);
-    fetchMock.mockResolvedValue(new Response(null, { status: 204 }));
-    await apiFetch("/jobs");
-    expect(new Headers(fetchMock.mock.calls[0][1]?.headers).has("Authorization")).toBe(false);
+  it("renews a login that ran out, then sends the request again", async () => {
+    logIn();
+    fetchMock
+      .mockResolvedValueOnce(problem(401, "Log in first. (API tools: send the token ...)"))
+      .mockResolvedValueOnce(new Response(null, { status: 204 }))
+      .mockResolvedValueOnce(Response.json({ id: 1 }));
+
+    await expect(apiFetch("/users/me", { schema: z.object({ id: z.number() }) })).resolves.toEqual({ id: 1 });
+    expect(fetchMock.mock.calls.map(([url, init]) => `${init?.method} ${url}`)).toEqual([
+      "GET /api/v1/users/me", "POST /api/v1/auth/refresh", "GET /api/v1/users/me",
+    ]);
+    expect(useSessionStore.getState().session).not.toBeNull();
+  });
+
+  it("shares one renewal between requests that fail together", async () => {
+    logIn();
+    fetchMock.mockImplementation(async (url) =>
+      String(url).endsWith("/auth/refresh") ? new Response(null, { status: 204 }) : problem(401, "Log in first."),
+    );
+    await Promise.allSettled([apiFetch("/a"), apiFetch("/b"), apiFetch("/c")]);
+    expect(fetchMock.mock.calls.filter(([url]) => String(url).endsWith("/auth/refresh"))).toHaveLength(1);
+  });
+
+  it("ends the session when the login can't be renewed, and still loads public pages", async () => {
+    logIn();
+    fetchMock
+      .mockResolvedValueOnce(problem(401, "Log in first."))
+      .mockResolvedValueOnce(problem(401, "Your login has ended. Log in again."))
+      .mockResolvedValueOnce(Response.json([])); // the cookies are gone: as a guest, the jobs load
+    await expect(apiFetch("/jobs", { schema: z.array(z.number()) })).resolves.toEqual([]);
     expect(useSessionStore.getState()).toMatchObject({ session: null, expired: true });
   });
 
-  it("ends the login when the backend refuses the token", async () => {
+  it("says to log in when a page needs a login that can't be renewed", async () => {
     logIn();
-    fetchMock.mockResolvedValue(Response.json({ status: 401, detail: "Log in first, then send the token" }, { status: 401 }));
+    fetchMock.mockResolvedValue(problem(401, "Log in first. (API tools: send the token in the header ...)"));
     await expect(apiFetch("/users/me")).rejects.toMatchObject({ status: 401, message: "Please log in to continue." });
     expect(useSessionStore.getState().expired).toBe(true);
+  });
+
+  it("sends a change again once when the CSRF cookie was out of date", async () => {
+    fetchMock
+      .mockResolvedValueOnce(problem(403, "This request failed a security check.", { code: "CSRF" }))
+      .mockResolvedValueOnce(new Response(null, { status: 204 }));
+    await apiFetch("/users/me/skills", { method: "PUT", body: { skills: [] } });
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
+  it("doesn't repeat a request refused for its role", async () => {
+    fetchMock.mockResolvedValue(problem(403, "Your account can't use this endpoint."));
+    await expect(apiFetch("/talent")).rejects.toMatchObject({ status: 403 });
+    expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
   it("keeps the login when a wrong password is the reason for 401", async () => {
@@ -72,6 +114,7 @@ describe("apiFetch", () => {
       message: "Wrong email or password.",
     });
     expect(useSessionStore.getState().expired).toBe(false);
+    expect(fetchMock).toHaveBeenCalledTimes(1); // no attempt to renew
   });
 
   it("turns a lost connection into a readable error", async () => {

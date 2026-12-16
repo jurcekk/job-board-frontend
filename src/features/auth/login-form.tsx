@@ -31,7 +31,7 @@ export function LoginForm() {
   const form = useForm({ resolver: zodResolver(loginRequest), defaultValues: { email: "", password: "" } });
   const login = useMutation({
     mutationFn: api.login,
-    onSuccess: ({ accessToken }) => void logIn(accessToken),
+    onSuccess: (account) => void logIn(account),
     onError: (error, { email }) => setUnverified(hasStatus(error, 403) ? email : null),
   });
   const resend = useMutation({
@@ -51,7 +51,7 @@ export function LoginForm() {
     <div className="grid gap-6">
       {expired && (
         <Notice role="status" title="You were logged out">
-          To keep your account safe, a login lasts one hour. Please log in again.
+          To keep your account safe, a login ends after 30 days away, or when the password changes. Please log in again.
         </Notice>
       )}
       {next && !expired && <Notice role="status">Please log in to continue.</Notice>}

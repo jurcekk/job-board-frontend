@@ -1,6 +1,6 @@
-import { accountFromToken, DemoProblem, matchPath, type Context } from "@/lib/demo/http";
+import { DemoProblem, LOGIN_FIRST, matchPath, sessionFromCookie, type Context } from "@/lib/demo/http";
 import { ROUTES } from "@/lib/demo/routes";
-import { loadDemo, resetDemo, saveDemo } from "@/lib/demo/store";
+import { loadCookies, loadDemo, resetDemo, saveCookies, saveDemo } from "@/lib/demo/store";
 import type { DemoEmail } from "@/lib/demo/types";
 
 /** Long enough to see the loading states, short enough not to annoy. */
@@ -19,7 +19,7 @@ export async function demoFetch(url: string, init: RequestInit = {}): Promise<Re
   if (DELAY_MS) await new Promise((resolve) => setTimeout(resolve, DELAY_MS));
   init.signal?.throwIfAborted();
   try {
-    return await answer(new URL(url), init);
+    return await answer(new URL(url, "http://localhost"), init);
   } catch (error) {
     if (!(error instanceof DemoProblem)) throw error;
     const { status, detail, errors } = error;
@@ -30,21 +30,35 @@ export async function demoFetch(url: string, init: RequestInit = {}): Promise<Re
 async function answer(url: URL, init: RequestInit): Promise<Response> {
   const now = new Date();
   const db = loadDemo();
+  const cookies = loadCookies();
   const path = url.pathname.replace(/^\/api\/v1/, "");
-  const account = accountFromToken(db, new Headers(init.headers).get("Authorization"), now);
+  let session;
+  try {
+    session = sessionFromCookie(db, cookies, path, now);
+  } catch (refused) {
+    // A real cookie runs out with its token, and the web app then renews the login: drop this one likewise.
+    saveCookies({ ...cookies, access: null });
+    throw refused;
+  }
+  const account = session ? (db.accounts.find((row) => row.id === session.accountId) ?? null) : null;
 
   for (const [method, pattern, access, handler] of ROUTES) {
     const params = method === (init.method ?? "GET") ? matchPath(pattern, path) : null;
     if (!params) continue;
     if (access !== "public" && !account) {
-      throw new DemoProblem(401, "Log in first, then send the token in the header 'Authorization: Bearer <token>'.");
+      throw new DemoProblem(401, LOGIN_FIRST);
     }
     if ((access === "USER" || access === "COMPANY") && account?.role !== access) {
       throw new DemoProblem(403, "Your account can't use this endpoint.");
     }
     const body = typeof init.body === "string" ? JSON.parse(init.body) : init.body;
-    const context: Context = { db, now, params, query: url.searchParams, body, account };
-    const result = await handler(context);
+    const context: Context = { db, now, params, query: url.searchParams, body, account, session, cookies };
+    let result;
+    try {
+      result = await handler(context);
+    } finally {
+      saveCookies(cookies); // like Set-Cookie, which also comes with error answers
+    }
     saveDemo(db);
     if (result instanceof Response) return result;
     return result === undefined ? new Response(null, { status: 204 }) : Response.json(result);

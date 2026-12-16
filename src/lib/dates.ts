@@ -2,7 +2,7 @@
  * Dates come in two kinds: an instant ("2026-12-14T16:19:31Z", when something happened) and a plain date
  * ("2027-02-02", an expiration date). "Today" always means today in Brussels, like on the backend.
  */
-const MARKET_TIME_ZONE = "Europe/Brussels";
+export const MARKET_TIME_ZONE = "Europe/Brussels";
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 const isoDay = new Intl.DateTimeFormat("en-CA", {
@@ -68,4 +68,13 @@ export function closesIn(expirationDate: string, now: string = today()): string 
   if (days === 0) return "Closes today";
   if (days === 1) return "Closes tomorrow";
   return `Closes in ${days} days`;
+}
+
+const marketOffset = new Intl.DateTimeFormat("en", { timeZone: MARKET_TIME_ZONE, timeZoneName: "longOffset" });
+
+/** The last second of a day in Brussels, with its offset: "2027-02-02T23:59:59+01:00" (+02:00 in summer). */
+export function endOfMarketDay(day: string): string {
+  const name = marketOffset.formatToParts(new Date(`${day}T12:00:00Z`)).find((part) => part.type === "timeZoneName");
+  const offset = name?.value.replace("GMT", "") || "+00:00";
+  return `${day}T23:59:59${offset}`;
 }
