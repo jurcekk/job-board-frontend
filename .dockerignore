@@ -1,0 +1,19 @@
+# Kept out of the image build: secrets, other builds, and what only development and tests need.
+.env*
+!.env.example
+.git
+.github
+.next
+.next-*
+node_modules
+coverage
+test-results
+playwright-report
+blob-report
+e2e
+docs
+deploy
+*.log
+.DS_Store
+.idea
+.vscode

@@ -1,0 +1,95 @@
+# The whole site on one server: docker compose up -d --build (from this folder, after filling in .env).
+# docs/deploy.md explains every step. Four containers on a private network; only Caddy is reachable from outside.
+#
+#   internet ──HTTPS──▶ caddy ─┬─ /api/* ──▶ backend ──▶ mysql
+#                              └─ the rest ─▶ frontend ──▶ backend (pages rendered on the server)
+
+name: jobboard
+
+services:
+  caddy:
+    image: caddy:2.10-alpine
+    restart: unless-stopped
+    ports:
+      - "80:80"         # only to send people on to HTTPS, and for the certificate check
+      - "443:443"
+      - "443:443/udp"   # HTTP/3
+    environment:
+      SITE_DOMAIN: ${SITE_DOMAIN:?Set SITE_DOMAIN in .env}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data        # certificates and access logs: keep them
+      - caddy-config:/config
+    depends_on:
+      frontend:
+        condition: service_healthy
+      backend:
+        condition: service_healthy
+
+  frontend:
+    build:
+      context: ..
+      args:
+        NEXT_PUBLIC_SITE_URL: https://${SITE_DOMAIN}
+        BACKEND_URL: http://backend:8080
+    image: job-board-frontend:1.0.0
+    restart: unless-stopped
+    environment:
+      BACKEND_URL: http://backend:8080
+    depends_on:
+      backend:
+        condition: service_healthy
+    logging: &logging
+      driver: local
+      options:
+        max-size: 10m
+        max-file: "5"
+
+  backend:
+    build: ${BACKEND_SOURCE:-../../job-board-backend}
+    image: job-board-backend:1.0.0
+    restart: unless-stopped
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/jobboard
+      SPRING_DATASOURCE_USERNAME: jobboard
+      SPRING_DATASOURCE_PASSWORD: ${MYSQL_PASSWORD:?Set MYSQL_PASSWORD in .env}
+      APP_JWT_SECRET: ${APP_JWT_SECRET:?Set APP_JWT_SECRET in .env}
+      APP_FRONTEND_URL: https://${SITE_DOMAIN}
+      APP_MAIL_FROM: ${MAIL_FROM:?Set MAIL_FROM in .env}
+      SPRING_MAIL_HOST: ${SMTP_HOST:?Set SMTP_HOST in .env}
+      SPRING_MAIL_PORT: ${SMTP_PORT:-587}
+      SPRING_MAIL_USERNAME: ${SMTP_USERNAME:?Set SMTP_USERNAME in .env}
+      SPRING_MAIL_PASSWORD: ${SMTP_PASSWORD:?Set SMTP_PASSWORD in .env}
+    volumes:
+      - uploads:/data/uploads   # CVs and logos: back them up together with the database
+    # The Java heap gets 75% of this. Raise it on a bigger server.
+    mem_limit: 1g
+    depends_on:
+      mysql:
+        condition: service_healthy
+    logging: *logging
+
+  mysql:
+    image: mysql:8.4
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: jobboard
+      MYSQL_USER: jobboard
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:?Set MYSQL_PASSWORD in .env}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?Set MYSQL_ROOT_PASSWORD in .env}
+    volumes:
+      - mysql-data:/var/lib/mysql
+    healthcheck:
+      # $$ leaves the variable for the container's shell, so the password isn't written into this file.
+      test: ["CMD-SHELL", "mysqladmin ping --host=127.0.0.1 --user=root --password=\"$$MYSQL_ROOT_PASSWORD\" --silent"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+    logging: *logging
+
+volumes:
+  caddy-data:
+  caddy-config:
+  mysql-data:
+  uploads:

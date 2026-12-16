@@ -32,8 +32,10 @@ export const OPERATOR = {
   /** Data sent outside the European Economic Area: which provider, and on what basis. "" if there is none. */
   transfersOutsideEea:
     "[fill in: if a service provider is outside the EEA, name it and the safeguard, such as the EU’s standard contractual clauses, or an empty string if there is none]",
-  /** How long the web server keeps its access logs (IP addresses). */
+  /** How long the web server keeps its access logs (IP addresses). deploy/Caddyfile keeps them 14 days. */
   logRetention: "[fill in: e.g. 14 days]",
+  /** How long backups of the database are kept (docs/deploy.md). */
+  backupRetention: "[fill in: e.g. 30 days]",
   /** The youngest age at which people may make an account. */
   minimumAge: "[fill in: e.g. 16]",
   /** The limitation of liability in the terms, as your country's law allows it. */

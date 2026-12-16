@@ -68,3 +68,13 @@ jobs:
           name: playwright-report
           path: playwright-report/
           retention-days: 14
+
+  image:
+    name: Container image builds
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out the code
+        uses: actions/checkout@v7
+
+      - name: Build the image (not pushed anywhere)
+        run: docker build --build-arg NEXT_PUBLIC_SITE_URL=https://jobs.example.com --tag job-board-frontend:ci .

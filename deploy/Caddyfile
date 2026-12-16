@@ -1,0 +1,25 @@
+# Caddy gets the HTTPS certificate for the site by itself (from Let's Encrypt) and renews it in time.
+# SITE_DOMAIN comes from .env. The domain's DNS must point to this server, and ports 80 and 443 be open.
+
+{$SITE_DOMAIN} {
+	encode zstd gzip
+
+	# The API goes straight to the backend; everything else is the web app. Both answer on this one address,
+	# so the login cookies belong to the site itself. Swagger UI and /actuator stay unreachable from outside.
+	handle /api/* {
+		reverse_proxy backend:8080
+	}
+	handle {
+		reverse_proxy frontend:3000
+	}
+
+	# Each request with the visitor's IP address, to keep the site running and to spot attacks. Kept for
+	# 14 days, then deleted (the privacy page says so: set logRetention in src/lib/operator.ts to match).
+	log {
+		output file /data/access-logs/access.log {
+			roll_size 50MiB
+			roll_keep_for 336h
+		}
+		format json
+	}
+}

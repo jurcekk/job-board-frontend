@@ -128,6 +128,10 @@ export default function PrivacyPage() {
           <li>
             Web server logs: <Fill value={OPERATOR.logRetention} />.
           </li>
+          <li>
+            Backups of the database, kept in case something breaks: <Fill value={OPERATOR.backupRetention} />. What you delete is
+            gone from them after that time too.
+          </li>
         </ul>
         <p>
           <strong>When a job seeker deletes their account</strong>, we delete it right away with the profile, CV, applications,

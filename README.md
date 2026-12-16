@@ -28,13 +28,20 @@ This is the web app for the [Job Board backend](https://github.com/jurcekk/job-b
 
 ## Features
 
-- **Everyone:** search jobs with every filter, sorting and paging; job and company pages
+- **Everyone:** search jobs with every filter, sorting and paging; job and company pages; the companies that are
+  hiring
 - **Job seekers:** a profile with skills, experience, education and a PDF CV; apply in 3 steps; follow and
   withdraw applications; saved jobs; invitations from companies
-- **Companies:** a company profile and logo; post jobs in 4 steps (draft, publish, close); review applicants and
-  answer them; find people anonymously and invite them to apply
+- **Companies:** a company profile and logo; post jobs in 4 steps (draft, publish, close); see how many people
+  applied to each job; review applicants and answer them; find people anonymously and invite them to apply
 - **Easy for everyone:** large, readable text; plain words; works on screens from 320px wide; light and dark colors;
   keyboard and screen reader support, checked against WCAG 2.2 AA
+- **Found by search engines:** job and company pages are rendered on the server, with structured data for
+  Google for Jobs, a sitemap and robots.txt
+- **Safe:** the login lives in httpOnly cookies with quiet renewal and CSRF protection; a Content-Security-Policy
+  with a fresh nonce on every page, and the usual security headers
+- **Ready to run:** privacy policy, terms and imprint written from what the app stores; Docker images and a
+  one-server setup with automatic HTTPS
 
 ## Tech stack
 
@@ -80,15 +87,27 @@ GitHub Actions runs lint, types, unit tests, the build and the end-to-end tests 
 src/app/            pages (routes)
 src/features/       each area's screens and API queries: jobs, auth, profile, apply, company, talent, …
 src/components/     shared UI (shadcn/ui and our own)
-src/lib/api/        the API client and Zod schemas that mirror the backend
+src/lib/api/        the API client, Zod schemas that mirror the backend, and reading on the server
+src/lib/seo.ts      titles, descriptions and structured data for search engines
+src/lib/operator.ts who runs the site, for the legal pages
+src/proxy.ts        the Content-Security-Policy, with a new nonce for every page
 src/lib/demo/       the in-browser copy of the API used by demo mode and the tests
 src/stores/         Zustand stores: the login, filters, job form drafts
 e2e/                Playwright tests
+deploy/             Docker Compose and Caddy, for one server (docs/deploy.md)
 ```
 
-## Not done yet
+## Put it online
 
-- The login token is kept in `localStorage`; going live it should move to an httpOnly cookie, with refresh tokens
-  on the backend.
-- Pages aren't rendered on the server, so search engines don't see the jobs.
-- English only, no notifications.
+[docs/deploy.md](docs/deploy.md) takes you from an empty server to the running site: the frontend, the backend,
+MySQL and Caddy (automatic HTTPS) with Docker Compose, then backups and updates. Before launch, fill in who runs
+the site in `src/lib/operator.ts` and have a lawyer read the privacy policy, terms and imprint.
+
+In production the browser calls the API on the site's own address (`/api`), which the reverse proxy sends to the
+backend. In development, `next.config.ts` forwards it to `BACKEND_URL` (see `.env.example`).
+
+Demo mode is for development and the tests only: a production build refuses it and contains none of its code.
+
+## Not in 1.0
+
+English only, and no notifications inside the app (people get emails).
